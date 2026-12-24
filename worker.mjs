@@ -35,9 +35,11 @@ async function register(db,participant){
   const [list,reactions,own]=await db.batch([
     db.prepare(`SELECT id,codename,message,wish,country,city,vote,created_at,updated_at
                  FROM declarations ORDER BY updated_at DESC,id DESC LIMIT ${MAX_ENTRIES}`),
-    db.prepare(`SELECT declaration_id,kind,COUNT(*) AS total,
-                  MAX(CASE WHEN participant=? THEN 1 ELSE 0 END) AS mine
-                FROM reactions GROUP BY declaration_id,kind`).bind(participant),
+    db.prepare(`SELECT r.declaration_id,r.kind,COUNT(*) AS total,
+                  MAX(CASE WHEN r.participant=? THEN 1 ELSE 0 END) AS mine
+                FROM reactions r
+                JOIN declarations d ON d.id=r.declaration_id AND d.participant<>r.participant
+                GROUP BY r.declaration_id,r.kind`).bind(participant),
     db.prepare(`SELECT id,codename,message,wish,country,city,vote
                   FROM declarations WHERE participant=?`).bind(participant)
   ]);
@@ -97,6 +99,7 @@ export default {
         if(!Number.isSafeInteger(id)||id<1||!(kind===null||kinds.includes(kind)))return fail('Ongeldige reactie.');
         const own=await env.DB.prepare('SELECT id FROM declarations WHERE participant=?').bind(participant).first();
         if(!own)return fail('Leg eerst uw eigen verklaring af om te reageren.',403);
+        if(own.id===id)return fail('Uw eigen verklaring valt buiten het reactieprotocol.',403);
         const target=await env.DB.prepare('SELECT id FROM declarations WHERE id=?').bind(id).first();
         if(!target)return fail('Verklaring niet gevonden.',404);
         if(kind===null)await env.DB.prepare('DELETE FROM reactions WHERE declaration_id=? AND participant=?').bind(id,participant).run();
