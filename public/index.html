@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b1212">
+<title>Operatie Knalkaart 2027 — Dossierregister</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1212;--panel:#101b1a;--line:#30443e;--muted:#9bb0a6;--ink:#eef3ed;--green:#a4d5b6;--red:#ee796c;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 12%,#1b2b26 0,#0b1212 56%);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#c7e9c404 0,#c7e9c404 1px,transparent 1px,transparent 4px);z-index:5}
+a{color:inherit;text-underline-offset:.2em}
+button,input,textarea,select{font:inherit}
+button,a,input{-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.layout{width:min(100% - 32px,760px);margin:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:30px 0 22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{height:39px;width:39px;display:grid;place-items:center;flex:none;border:1px solid #6c9984;color:var(--green);font-weight:bold;font-size:18px;position:relative}
+.mark:after{content:"";position:absolute;inset:4px;border:1px solid #3c574a}
+.brand-name{font-size:13px;font-weight:700;letter-spacing:.07em;color:#dbe9df;line-height:1.35}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.1em;margin-top:3px}
+.header-status{font-size:11px;color:var(--muted);white-space:nowrap;display:flex;gap:8px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:#a4d5b6;box-shadow:0 0 8px #a4d5b650;display:inline-block;flex:none}
+main{flex:1;display:grid;align-content:center;padding:clamp(34px,7vh,72px) 0}
+.panel{border:1px solid var(--line);background:linear-gradient(145deg,#141f1e,#0d1716);padding:clamp(24px,5vw,42px);position:relative;box-shadow:0 18px 70px #0005}
+.panel:before,.panel:after{content:"";position:absolute;width:18px;height:18px;pointer-events:none}
+.panel:before{top:-1px;left:-1px;border-top:2px solid #91bb9f;border-left:2px solid #91bb9f}
+.panel:after{bottom:-1px;right:-1px;border-bottom:2px solid #91bb9f;border-right:2px solid #91bb9f}
+.kicker{font-family:var(--mono);letter-spacing:.13em;font-size:12px;color:var(--green);font-weight:600;display:flex;align-items:center;gap:9px}
+.kicker:before{content:"";width:20px;height:1px;background:var(--green)}
+h1{font-size:clamp(32px,6.6vw,51px);line-height:1.06;margin:14px 0 14px;letter-spacing:-.04em;font-weight:730}
+.lead{color:#bdcdc3;margin:0 0 28px;max-width:48ch}
+label{display:block;font:600 13px var(--mono);letter-spacing:.09em;margin-bottom:10px;color:#c3d4c9}
+input{width:100%;height:58px;background:#080e0e;border:1px solid #536e60;border-radius:3px;color:var(--ink);padding:0 16px;font-family:var(--mono);font-size:20px;letter-spacing:.04em}
+input::placeholder{color:#82958b;font-size:16px;letter-spacing:0}
+input[aria-invalid=true]{border-color:var(--red)}
+.primary{width:100%;border:1px solid var(--green);border-radius:3px;padding:14px 16px;background:var(--green);color:#091710;font-weight:750;margin-top:13px;transition:background .16s,transform .16s}
+.primary:hover{background:#c2edcc}
+.primary:active{transform:translateY(1px)}
+.error{border:1px solid #84453e;border-left:3px solid var(--red);background:#321c1b;margin-top:17px;padding:13px 15px}
+.error strong{display:block;font:700 13px var(--mono);letter-spacing:.02em;color:#ffada4}
+.error p{font-size:14px;color:#e9bcb7;margin:5px 0 0}
+.classification{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:15px}
+.status{font:600 12px var(--mono);letter-spacing:.06em;border:1px solid #4d795e;padding:5px 8px;color:var(--green);display:inline-flex;align-items:center;gap:7px}
+.dossier-id{font:12px var(--mono);color:var(--muted);letter-spacing:.04em}
+.title-dossier{margin:0 0 10px}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);gap:10px;margin:25px 0}
+.summary>div{padding:15px 0}
+.summary span{display:block;font:12px var(--mono);color:var(--muted);margin-bottom:5px}
+.summary strong{font-size:15px;font-weight:650}
+h2{font-size:16px;font-weight:720;margin:0 0 10px}
+.evidence{display:flex;flex-direction:column;gap:9px}
+.item{display:flex;align-items:center;gap:12px;padding:14px 13px;border:1px solid var(--line);background:#0b1413}
+.evidence-letter{font:bold 20px var(--mono);height:41px;width:41px;flex:none;border:1px solid #425c4e;display:grid;place-items:center;color:#b8d5be}
+.item-title{font-size:15px;font-weight:700;line-height:1.3}
+.item-sub{font-size:13px;color:var(--muted);margin-top:3px}
+.item-tag{font:11px var(--mono);color:var(--muted);margin-left:auto;text-align:right}
+.item-action{border-color:#72977e;flex-wrap:wrap}
+.item-action .evidence-letter{border-color:#72977e;background:#1e3528}
+.open-btn{width:100%;margin-top:0;flex-basis:100%}
+.video-area{margin-top:21px;border-top:1px solid var(--line);padding-top:20px}
+.video-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.video-header h2{margin:0;font:700 13px var(--mono);letter-spacing:.04em}
+.player{aspect-ratio:16/9;background:#050909;border:1px solid #3c574a;position:relative;overflow:hidden}
+.player iframe{border:0;width:100%;height:100%;display:block}
+.text-btn{background:transparent;color:var(--muted);border:0;text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:13px}
+.video-help{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.secondary{background:transparent;color:var(--muted);border:1px solid var(--line);padding:9px 14px;font-size:13px;border-radius:3px;margin-top:24px}
+.secondary:hover{border-color:var(--green);color:var(--ink)}
+footer{color:#90a49a;font-size:12px;border-top:1px solid var(--line);padding-top:17px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+footer a{text-decoration:none;color:#baccbf}
+footer a:hover{text-decoration:underline}
+.footer-note{font:11px var(--mono);letter-spacing:.025em}
+@media(max-width:500px){
+.layout{width:calc(100% - 26px);padding:17px 0 20px}
+.header-status{display:none}
+main{padding:31px 0}
+.panel{padding:24px 19px}
+.summary{grid-template-columns:1fr;gap:0}
+.summary>div{padding:10px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.summary>div+div{border-top:1px solid #2b3c35}
+.summary span{margin-bottom:0}
+.item-tag{font-size:10px}
+footer{flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/register.css">
+</head>
+<body>
+<div class="layout">
+<header>
+<div class="brand">
+<div class="mark" aria-hidden="true">C</div>
+<div><div class="brand-name">DIENST AKOESTISCHE PYROTECHNIEK</div><div class="brand-sub">DIGITAAL DOSSIERREGISTER</div></div>
+</div>
+<div class="header-status"><span class="dot"></span> REGISTER ACTIEF</div>
+</header>
+<main>
+<section class="panel" id="login" aria-labelledby="accessTitle">
+<div class="kicker">VERTROUWELIJK</div>
+<h1 id="accessTitle">Dossiertoegang</h1>
+<p class="lead">Voer de dossiercode op uw ontvangen document in om het bijbehorende bewijsmateriaal op te vragen.</p>
+<form id="accessForm" novalidate>
+<label for="code">DOSSIERCODE</label>
+<input id="code" name="dossier" placeholder="Voer dossiercode in" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="error" required maxlength="64">
+<button type="submit" class="primary">Dossier opvragen</button>
+<div class="error" id="error" role="alert" hidden><strong>ONGEAUTORISEERDE DOSSIERTOEGANG</strong><p>De opgegeven dossiercode is ongeldig. Controleer uw ontvangen document.</p></div>
+</form>
+</section>
+<section class="panel" id="dossier" aria-labelledby="dossierTitle" hidden>
+<div class="classification"><span class="status"><span class="dot"></span> TOEGANG VERLEEND</span><span class="dossier-id" id="dossierId"></span></div>
+<h1 class="title-dossier" id="dossierTitle" tabindex="-1">Operatie Knalkaart<br>2027</h1>
+<p class="lead" style="margin-bottom:0">Grensoverschrijdende akoestische feestactiviteiten.</p>
+<div class="summary">
+<div><span>CLASSIFICATIE</span><strong>Vertrouwelijk</strong></div>
+<div><span>BETROKKENHEID</span><strong>Medeplichtig</strong></div>
+<div><span>STATUS</span><strong>Lopend onderzoek</strong></div>
+</div>
+<h2>Bewijsmateriaal</h2>
+<div class="evidence">
+<div class="item"><div class="evidence-letter">A</div><div><div class="item-title">Bewijsstuk A</div><div class="item-sub">0,00 g buskruit</div></div><div class="item-tag">OVERGEDRAGEN</div></div>
+<div class="item"><div class="evidence-letter">B</div><div><div class="item-title">Bewijsstuk B</div><div class="item-sub">Klasse F0</div></div><div class="item-tag">OVERGEDRAGEN</div></div>
+<div class="item item-action"><div class="evidence-letter">C</div><div><div class="item-title">Bewijsstuk C</div><div class="item-sub">Uitgelekt digitaal beeldmateriaal</div></div><div class="item-tag" style="color:var(--green)">BESCHIKBAAR</div><button type="button" class="primary open-btn" id="openEvidence" aria-controls="videoArea" aria-expanded="false">Bewijsstuk C openen</button></div>
+<div class="item item-action item-d"><div class="evidence-letter">D</div><div><div class="item-title">Bewijsstuk D</div><div class="item-sub">Uitgelekte verklaringen van medeplichtigen</div></div><div class="item-tag" style="color:var(--green)">INTERACTIEF</div><button type="button" class="primary open-btn" id="openRegister" aria-controls="registerArea" aria-expanded="false">Bewijsstuk D openen</button></div>
+</div>
+<section class="video-area" id="videoArea" aria-labelledby="videoTitle" hidden>
+<div class="video-header"><h2 id="videoTitle" tabindex="-1">BEWIJSSTUK C / OPNAME</h2><button class="text-btn" type="button" id="closeEvidence">Sluiten</button></div>
+<div class="player" id="player"></div>
+<p class="video-help">Problemen met afspelen? <a href="https://youtu.be/bizmJ3C16qw" target="_blank" rel="noopener noreferrer">Open de opname op YouTube</a>.</p>
+</section>
+<section class="video-area register" id="registerArea" aria-labelledby="registerTitle" hidden>
+<div class="video-header"><h2 id="registerTitle" tabindex="-1">BEWIJSSTUK D / MEDEPLICHTIGENREGISTER</h2><button class="text-btn" type="button" id="closeRegister">Sluiten</button></div>
+<p class="reg-lead">De verklaringen zijn vrijgegeven voor inzage door medeplichtigen. Leg uw eigen verklaring af en laat iets achter voor 2027.</p>
+<p id="regStatus" class="reg-status" role="status" aria-live="polite"></p>
+<button type="button" id="regRetry" class="secondary reg-retry" hidden>Opnieuw proberen</button>
+<div id="regContent" hidden>
+<div class="reg-stat"><div><span class="reg-mini">GEREGISTREERDE MEDEPLICHTIGEN</span><strong id="entryCount">0</strong><small>Ingediende registraties</small></div><div class="reg-live"><span class="dot"></span> REGISTER ACTIEF</div></div>
+<section class="reg-box"><h3>Verklaring afleggen</h3>
+<form id="regForm">
+<div class="reg-fields">
+<div><label for="alias">CODENAAM *</label><input id="alias" maxlength="40" placeholder="Bijv. Agent Oliebol" required autocomplete="off"></div>
+<div><label for="country">LAND (OPTIONEEL)</label><select id="country"><option value="">Niet bekendmaken</option><option value="BE">België</option><option value="NL">Nederland</option><option value="OTHER">Overig</option></select></div>
+</div>
+<div><label for="city">PLAATS (OPTIONEEL)</label><input id="city" maxlength="60" placeholder="Geen straat of adres" autocomplete="off"></div>
+<div><label for="statement">UW VERKLARING</label><textarea id="statement" maxlength="500" rows="3" placeholder="Ik ontken iedere betrokkenheid…"></textarea></div>
+<div><label for="wish">GEHEIME OPDRACHT / WENS VOOR 2027</label><textarea id="wish" maxlength="240" rows="2" placeholder="Laat iets moois achter voor andere medeplichtigen."></textarea></div>
+<fieldset class="reg-votes"><legend>STEMVERKLARING (OPTIONEEL)</legend>
+<label><input type="radio" name="vote" value="not-guilty"> Niet schuldig</label>
+<label><input type="radio" name="vote" value="guilty"> Schuldig</label>
+<label><input type="radio" name="vote" value="silent"> Ik beroep mij op mijn zwijgrecht</label>
+<label><input type="radio" name="vote" value="" checked> Geen verklaring</label>
+</fieldset>
+<p class="reg-note">Gebruik een codenaam, geen echte namen, adressen of privégegevens. Uw verklaring, wens, gekozen plaats en stem zijn zichtbaar voor iedereen met de gedeelde dossiercode. U kunt uw registratie in deze browser opnieuw aanpassen.</p>
+<button class="primary" type="submit" id="submitReg">Verklaring opnemen in dossier</button>
+</form></section>
+<section class="reg-box"><h3>Stemverklaringen</h3><div id="voteResults" class="vote-results"></div></section>
+<section class="reg-box"><h3>Operatiegebied</h3><p class="reg-note">Plaatsnamen die vrijwillig zijn gedeeld. Schematische kaart, geen GPS of exacte adressen.</p>
+<div class="reg-map" id="regionMap"></div><div id="regionList" class="region-list"></div></section>
+<div class="reg-list-header"><h3>Uitgelekte verklaringen</h3><button type="button" id="reloadReg" class="text-btn">Vernieuwen</button></div>
+<p class="reg-note">Registreer eerst uw eigen verklaring om op andere medeplichtigen te reageren.</p>
+<div id="entryList" class="reg-entries"></div>
+</div>
+</section>
+<button type="button" class="secondary" id="logout">Dossier sluiten</button>
+</section>
+</main>
+<footer><span class="footer-note">FICTIEF DOSSIER · NIEUWJAARSPARODIE 2027</span><span>Digitaal dossierbeheer door <a href="https://finchlabs.eu" target="_blank" rel="noopener noreferrer">FinchLabs</a></span></footer>
+</div>
+<script>
+"use strict";
+const DOSSIERCODE = "SMOKKEL27";
+const DOSSIERNUMMER = "BE-NL/2027";
+const YOUTUBE_ID = "bizmJ3C16qw";
+const $ = id => document.getElementById(id);
+let authorized = false;
+function showError(){
+  $("error").hidden=false;
+  $("code").setAttribute("aria-invalid","true");
+  $("code").focus();
+}
+function closeVideo(){
+  $("player").replaceChildren();
+  $("videoArea").hidden=true;
+  $("openEvidence").setAttribute("aria-expanded","false");
+  $("openEvidence").disabled=false;
+}
+$("accessForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  if($("code").value.trim().toUpperCase()!==DOSSIERCODE){showError();return}
+  authorized=true;
+  $("error").hidden=true;
+  $("code").removeAttribute("aria-invalid");
+  $("dossierId").textContent="DOSSIER "+DOSSIERNUMMER;
+  $("login").hidden=true;
+  $("dossier").hidden=false;
+  $("dossierTitle").focus({preventScroll:true});
+  window.scrollTo(0,0);
+});
+$("code").addEventListener("input",()=>{
+  $("error").hidden=true;
+  $("code").removeAttribute("aria-invalid");
+});
+$("openEvidence").addEventListener("click",()=>{
+  if(!authorized||!$("videoArea").hidden)return;
+  window.dispatchEvent(new Event("close-register"));
+  const iframe=document.createElement("iframe");
+  iframe.title="Bewijsstuk C — Operatie Knalkaart 2027";
+  iframe.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(YOUTUBE_ID)+"?autoplay=1&rel=0&playsinline=1";
+  iframe.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.allowFullscreen=true;
+  iframe.referrerPolicy="strict-origin-when-cross-origin";
+  $("player").replaceChildren(iframe);
+  $("videoArea").hidden=false;
+  $("openEvidence").setAttribute("aria-expanded","true");
+  $("openEvidence").disabled=true;
+  $("videoTitle").focus({preventScroll:true});
+  $("videoArea").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+});
+$("closeEvidence").addEventListener("click",()=>{closeVideo();$("openEvidence").focus()});
+$("logout").addEventListener("click",()=>{
+  closeVideo();
+  window.dispatchEvent(new Event("close-register"));
+  authorized=false;
+  $("dossier").hidden=true;
+  $("login").hidden=false;
+  $("code").value="";
+  $("error").hidden=true;
+  $("code").removeAttribute("aria-invalid");
+  $("code").focus({preventScroll:true});
+  window.scrollTo(0,0);
+});
+</script>
+<script src="/register.js" defer></script>
+</body>
+</html>

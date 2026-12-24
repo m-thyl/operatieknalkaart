@@ -1,0 +1,46 @@
+.item-d .open-btn{background:#162e24;color:var(--green);border-color:#72977e}
+.item-d .open-btn:hover{background:#284638}
+.register h3{margin:0 0 14px;font-size:17px}
+.reg-lead{font-size:15px;color:#bdcdc3;margin:0 0 18px}
+.reg-status{font-size:14px;color:var(--green);min-height:0;margin:0 0 12px}
+.reg-status:empty{display:none}.reg-status.is-error{color:#ffb6a8}
+.reg-retry{margin:0 0 16px}
+.reg-stat{border:1px solid #527864;padding:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(125deg,#203a2b,#101b1a);margin:14px 0 18px}
+.reg-stat strong{font:700 42px/1.1 var(--mono);display:block;color:var(--green);margin:7px 0}.reg-stat small{color:var(--muted);font-size:12px}
+.reg-mini,.reg-live{font:11px var(--mono);color:var(--muted);letter-spacing:.04em}.reg-live{display:flex;gap:7px;align-items:center;white-space:nowrap}
+.reg-box{border:1px solid var(--line);background:#0b1413;padding:18px;margin:0 0 14px;min-width:0}
+.reg-note{color:var(--muted);font-size:13px;margin:8px 0 12px;line-height:1.6}
+.reg-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#regForm{display:grid;gap:14px}
+#regForm label,#regForm legend{font:600 11px var(--mono);letter-spacing:.06em;color:#c3d4c9;margin:0 0 7px}
+#regForm input:not([type=radio]),#regForm select,#regForm textarea{width:100%;min-width:0;font:15px system-ui,-apple-system,sans-serif;letter-spacing:0;background:#080e0e;color:var(--ink);border:1px solid #536e60;border-radius:3px;padding:10px 12px}
+#regForm input:not([type=radio]),#regForm select{height:45px}
+#regForm textarea{resize:vertical;min-height:64px}
+#regForm textarea::placeholder,#regForm input::placeholder{font-size:14px;color:#82958b}
+.reg-votes{border:1px solid var(--line);padding:12px;display:grid;gap:8px;margin:0}
+#regForm .reg-votes label{display:flex;align-items:center;gap:9px;font:14px system-ui;letter-spacing:0;margin:0}
+#regForm .reg-votes input{width:16px;height:16px;accent-color:var(--green);margin:0;flex:none}
+#regForm .primary{margin:0}
+.vote-results{display:grid;gap:12px}.vote-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;font-size:13px}
+.vote-track{grid-column:1/-1;background:#23352d;height:6px;border-radius:4px;overflow:hidden}.vote-fill{background:var(--green);height:100%;min-width:0}
+.reg-map{border:1px solid var(--line);background:#0c1a18;min-height:180px;display:grid;place-items:center}
+.reg-map svg{display:block;width:100%;max-width:420px;height:auto}
+.region-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.region-chip{font-size:12px;background:#172820;border:1px solid #425d4e;padding:6px 8px;color:#c3d4c9;border-radius:3px;overflow-wrap:anywhere}
+.reg-list-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px}
+.reg-list-header h3{margin:0}
+.reg-entries{display:grid;gap:10px;margin-top:12px}
+.reg-entry{border:1px solid var(--line);padding:16px;background:#0b1413;overflow-wrap:anywhere;min-width:0}
+.entry-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.entry-name{font-weight:750;color:var(--green);font-size:16px}
+.entry-id{font:11px var(--mono);color:var(--muted)}
+.entry-sub{font-size:12px;color:var(--muted);margin:3px 0 10px}
+.entry-text{margin:8px 0;white-space:pre-wrap;font-size:15px}
+.entry-wish{margin-top:12px;border-left:2px solid #72977e;padding-left:10px}
+.entry-wish span{font:11px var(--mono);color:var(--muted)}
+.entry-wish p{margin:4px 0 0;white-space:pre-wrap;font-size:14px}
+.entry-reactions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.reaction{background:transparent;border:1px solid #425d4e;border-radius:3px;color:var(--muted);padding:6px 9px;font-size:13px}.reaction[aria-pressed=true]{background:#244534;color:var(--green);border-color:var(--green)}
+.reg-empty{border:1px dashed #425d4e;padding:18px;color:var(--muted);font-size:14px;text-align:center}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:480px){.reg-fields{grid-template-columns:1fr}.reg-box{padding:14px}.reg-stat{align-items:flex-start;flex-direction:column}.reg-live{font-size:10px}.item-d .item-tag{margin-left:0}.reg-list-header h3{font-size:15px}}
