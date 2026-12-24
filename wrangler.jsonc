@@ -1,0 +1,17 @@
+{
+  "name": "operatieknalkaart",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "knalkaart-register",
+      "database_id": "8c59973f-9c73-4d2f-993f-99d740c86b96"
+    }
+  ]
+}
