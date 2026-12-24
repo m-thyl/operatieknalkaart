@@ -70,8 +70,8 @@
   // Schematic locally drawn country outlines and city-level approximate centroids.
   // Unknown cities are still listed; they are not plotted at an invented position.
   const places={
-    BE:{antwerpen:[4.40,51.22],herentals:[4.83,51.18],brussel:[4.35,50.85],gent:[3.72,51.05],brugge:[3.22,51.21],leuven:[4.70,50.88],hasselt:[5.33,50.93],turnhout:[4.94,51.32],beringen:[5.22,51.05],tessenderlo:[5.09,51.06],'tessenderlo - ham':[5.12,51.07],'tessenderlo-ham':[5.12,51.07],'dilsen - stokkem':[5.72,51.03],'dilsen-stokkem':[5.72,51.03],wiekevorst:[4.79,51.11],nijlen:[4.67,51.16],mechelen:[4.48,51.03],luik:[5.57,50.63],genk:[5.50,50.97],oostende:[2.92,51.23],kortrijk:[3.27,50.83]},
-    NL:{amsterdam:[4.90,52.37],rotterdam:[4.48,51.92],utrecht:[5.12,52.09],tilburg:[5.09,51.56],eindhoven:[5.48,51.44],groningen:[6.57,53.22],assen:[6.56,52.99],emmen:[6.91,52.78],elburg:[5.84,52.45],paterswolde:[6.56,53.14],oldeholtpade:[6.03,52.89],veenhuizen:[6.39,53.04],zwolle:[6.09,52.52],leeuwarden:[5.80,53.20],breda:[4.78,51.59],maastricht:[5.69,50.85],nijmegen:[5.86,51.84],'den haag':[4.30,52.07],arnhem:[5.90,51.98],apeldoorn:[5.97,52.21],heerenveen:[5.92,52.96],nunspeet:[5.79,52.38]}
+    BE:{geel:[4.99,51.16],'baarle-hertog':[4.9314,51.4419],antwerpen:[4.40,51.22],herentals:[4.83,51.18],brussel:[4.35,50.85],gent:[3.72,51.05],brugge:[3.22,51.21],leuven:[4.70,50.88],hasselt:[5.33,50.93],turnhout:[4.94,51.32],beringen:[5.22,51.05],tessenderlo:[5.09,51.06],'tessenderlo - ham':[5.12,51.07],'tessenderlo-ham':[5.12,51.07],'dilsen - stokkem':[5.72,51.03],'dilsen-stokkem':[5.72,51.03],wiekevorst:[4.79,51.11],nijlen:[4.67,51.16],mechelen:[4.48,51.03],luik:[5.57,50.63],genk:[5.50,50.97],oostende:[2.92,51.23],kortrijk:[3.27,50.83]},
+    NL:{dongen:[4.9389,51.6267],'baarle-nassau':[4.9292,51.4436],amsterdam:[4.90,52.37],rotterdam:[4.48,51.92],utrecht:[5.12,52.09],tilburg:[5.09,51.56],eindhoven:[5.48,51.44],groningen:[6.57,53.22],assen:[6.56,52.99],emmen:[6.91,52.78],elburg:[5.84,52.45],paterswolde:[6.56,53.14],oldeholtpade:[6.03,52.89],veenhuizen:[6.39,53.04],zwolle:[6.09,52.52],leeuwarden:[5.80,53.20],breda:[4.78,51.59],maastricht:[5.69,50.85],nijmegen:[5.86,51.84],'den haag':[4.30,52.07],arnhem:[5.90,51.98],apeldoorn:[5.97,52.21],heerenveen:[5.92,52.96],nunspeet:[5.79,52.38]}
   };
   const be=[[2.55,51.08],[3.36,51.37],[3.82,51.35],[4.30,51.36],[4.82,51.47],[5.15,51.35],[5.83,51.15],[5.75,50.8],[6.40,50.32],[6.10,50.13],[5.80,49.52],[5.15,49.68],[4.80,50.10],[4.25,49.98],[3.65,50.35],[3.10,50.77],[2.55,51.08]];
   const nl=[[3.36,51.37],[3.57,51.53],[3.98,51.67],[3.97,51.96],[4.44,52.23],[4.73,52.90],[5.00,53.15],[5.56,53.37],[6.09,53.48],[6.94,53.46],[7.20,53.24],[7.05,52.64],[6.72,52.56],[7.06,52.25],[6.72,51.84],[6.20,51.82],[6.20,51.33],[5.89,50.78],[5.69,50.75],[5.75,50.97],[5.83,51.15],[5.15,51.35],[4.82,51.47],[4.30,51.36],[3.82,51.35],[3.36,51.37]];
@@ -107,6 +107,14 @@
     map.append(svg);
     if(!grouped.size)list.append(el('span','reg-note','Nog geen plaatsen gedeeld.'));
   }
+  const withdraw=el('button','reaction','Verklaring intrekken');
+  withdraw.type='button';withdraw.hidden=true;
+  withdraw.style.cssText='display:none;margin-top:12px;color:#e49a9a;border:1px solid #945454;padding:10px;width:100%;';
+  byId('submitReg').after(withdraw);
+  withdraw.addEventListener('click',()=>{
+    if(busy||!confirm('Uw verklaring en reacties worden definitief verwijderd. Wilt u doorgaan?'))return;
+    run(()=>api('/api/register','DELETE'),{prefill:true,success:'VERKLARING INGETROKKEN · Uw dossier is verwijderd.'});
+  });
   function fillForm(own){
     byId('regForm').reset();
     if(own){
@@ -117,6 +125,7 @@
     byId('submitReg').textContent=own?'Verklaring bijwerken':'Verklaring opnemen in dossier';
   }
   function render(data,prefill=false){
+    withdraw.hidden=!data.own;withdraw.style.display=data.own?'block':'none';
     byId('entryCount').textContent=data.entries.length;
     renderEntries(data.entries,data.own);renderVotes(data.entries);renderRegion(data.entries);
     if(prefill)fillForm(data.own);
@@ -125,7 +134,7 @@
   async function run(action,{prefill=false,success='',initial=false}={}){
     if(busy||!authorized||!open())return;
     busy=true;const thisEpoch=epoch;controller=new AbortController();
-    byId('submitReg').disabled=true;byId('reloadReg').disabled=true;byId('regRetry').hidden=true;
+    withdraw.disabled=true;byId('submitReg').disabled=true;byId('reloadReg').disabled=true;byId('regRetry').hidden=true;
     if(initial)setStatus('Register wordt opgevraagd…');
     try{
       const data=await action();
@@ -136,7 +145,7 @@
       setStatus(error.message,true);
       if(byId('regContent').hidden)byId('regRetry').hidden=false;
     }finally{
-      if(thisEpoch===epoch){busy=false;controller=null;byId('submitReg').disabled=false;byId('reloadReg').disabled=false;}
+      if(thisEpoch===epoch){busy=false;controller=null;withdraw.disabled=false;byId('submitReg').disabled=false;byId('reloadReg').disabled=false;}
     }
   }
   function closeRegister(focus=false){
