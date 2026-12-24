@@ -93,7 +93,7 @@ footer{flex-direction:column;align-items:flex-start}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="/register.css">
+<link rel="stylesheet" href="/register.css?v=2027-2">
 </head>
 <body>
 <div class="layout">
@@ -130,20 +130,20 @@ footer{flex-direction:column;align-items:flex-start}
 <div class="item"><div class="evidence-letter">A</div><div><div class="item-title">Bewijsstuk A</div><div class="item-sub">0,00 g buskruit</div></div><div class="item-tag">OVERGEDRAGEN</div></div>
 <div class="item"><div class="evidence-letter">B</div><div><div class="item-title">Bewijsstuk B</div><div class="item-sub">Klasse F0</div></div><div class="item-tag">OVERGEDRAGEN</div></div>
 <div class="item item-action"><div class="evidence-letter">C</div><div><div class="item-title">Bewijsstuk C</div><div class="item-sub">Uitgelekt digitaal beeldmateriaal</div></div><div class="item-tag" style="color:var(--green)">BESCHIKBAAR</div><button type="button" class="primary open-btn" id="openEvidence" aria-controls="videoArea" aria-expanded="false">Bewijsstuk C openen</button></div>
-<div class="item item-action item-d"><div class="evidence-letter">D</div><div><div class="item-title">Bewijsstuk D</div><div class="item-sub">Uitgelekte verklaringen van medeplichtigen</div></div><div class="item-tag" style="color:var(--green)">INTERACTIEF</div><button type="button" class="primary open-btn" id="openRegister" aria-controls="registerArea" aria-expanded="false">Bewijsstuk D openen</button></div>
 </div>
+<div class="item item-action item-d"><div class="evidence-letter pv-mark" aria-hidden="true">PV</div><div><div class="item-title">Processen-verbaal van medeplichtigen</div><div class="item-sub">Afgelegde verklaringen en nieuwjaarswensen</div></div><div class="item-tag" style="color:var(--green)">INTERACTIEF</div><button type="button" class="primary open-btn" id="openRegister" aria-controls="registerArea" aria-expanded="false">Processen-verbaal raadplegen</button></div>
 <section class="video-area" id="videoArea" aria-labelledby="videoTitle" hidden>
 <div class="video-header"><h2 id="videoTitle" tabindex="-1">BEWIJSSTUK C / OPNAME</h2><button class="text-btn" type="button" id="closeEvidence">Sluiten</button></div>
 <div class="player" id="player"></div>
 <p class="video-help">Problemen met afspelen? <a href="https://youtu.be/bizmJ3C16qw" target="_blank" rel="noopener noreferrer">Open de opname op YouTube</a>.</p>
 </section>
 <section class="video-area register" id="registerArea" aria-labelledby="registerTitle" hidden>
-<div class="video-header"><h2 id="registerTitle" tabindex="-1">BEWIJSSTUK D / MEDEPLICHTIGENREGISTER</h2><button class="text-btn" type="button" id="closeRegister">Sluiten</button></div>
+<div class="video-header"><h2 id="registerTitle" tabindex="-1">PROCESSEN-VERBAAL VAN MEDEPLICHTIGEN</h2><button class="text-btn" type="button" id="closeRegister">Sluiten</button></div>
 <p class="reg-lead">De verklaringen zijn vrijgegeven voor inzage door medeplichtigen. Leg uw eigen verklaring af en laat iets achter voor 2027.</p>
 <p id="regStatus" class="reg-status" role="status" aria-live="polite"></p>
 <button type="button" id="regRetry" class="secondary reg-retry" hidden>Opnieuw proberen</button>
 <div id="regContent" hidden>
-<div class="reg-stat"><div><span class="reg-mini">GEREGISTREERDE MEDEPLICHTIGEN</span><strong id="entryCount">0</strong><small>Ingediende registraties</small></div><div class="reg-live"><span class="dot"></span> REGISTER ACTIEF</div></div>
+<div class="reg-stat"><div><span class="reg-mini">GEREGISTREERDE MEDEPLICHTIGEN</span><strong id="entryCount">0</strong><small>Ingediende registraties</small></div></div>
 <section class="reg-box"><h3>Verklaring afleggen</h3>
 <form id="regForm">
 <div class="reg-fields">
@@ -165,8 +165,16 @@ footer{flex-direction:column;align-items:flex-start}
 <section class="reg-box"><h3>Stemverklaringen</h3><div id="voteResults" class="vote-results"></div></section>
 <section class="reg-box"><h3>Operatiegebied</h3><p class="reg-note">Plaatsnamen die vrijwillig zijn gedeeld. Schematische kaart, geen GPS of exacte adressen.</p>
 <div class="reg-map" id="regionMap"></div><div id="regionList" class="region-list"></div></section>
-<div class="reg-list-header"><h3>Uitgelekte verklaringen</h3><button type="button" id="reloadReg" class="text-btn">Vernieuwen</button></div>
-<p class="reg-note">Registreer eerst uw eigen verklaring om op andere medeplichtigen te reageren.</p>
+<div class="reg-list-header"><h3>Afgelegde verklaringen</h3><button type="button" id="reloadReg" class="text-btn">Vernieuwen</button></div>
+<aside class="reaction-protocol" aria-labelledby="reactionProtocolTitle">
+<h4 id="reactionProtocolTitle">REACTIEPROTOCOL</h4>
+<dl>
+<div><dt>💥 Knaller</dt><dd>Deze verklaring verdient applaus.</dd></div>
+<div><dt>🤫 Geheim</dt><dd>Ik heb niets gezien, niets gehoord.</dd></div>
+<div><dt>✨ Wens</dt><dd>Ik sluit mij aan bij deze nieuwjaarswens.</dd></div>
+</dl>
+<p class="reg-note">Leg eerst uw eigen verklaring af. Per verklaring van een andere medeplichtige kunt u één reactie geven, wijzigen of intrekken.</p>
+</aside>
 <div id="entryList" class="reg-entries"></div>
 </div>
 </section>
@@ -239,6 +247,6 @@ $("logout").addEventListener("click",()=>{
   window.scrollTo(0,0);
 });
 </script>
-<script src="/register.js" defer></script>
+<script src="/register.js?v=2027-2" defer></script>
 </body>
 </html>

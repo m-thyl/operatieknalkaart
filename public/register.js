@@ -29,7 +29,7 @@
     return data;
   }
   const dateFormatter=new Intl.DateTimeFormat('nl-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Brussels'});
-  function renderEntries(entries,canReact){
+  function renderEntries(entries,own){
     const wrap=byId('entryList');wrap.replaceChildren();
     if(!entries.length){wrap.append(el('div','reg-empty','Nog geen verklaringen. U kunt de eerste medeplichtige zijn.'));return;}
     for(const entry of entries){
@@ -43,14 +43,18 @@
       card.append(el('p','entry-sub',meta.join('  /  ')));
       if(entry.message)card.append(el('p','entry-text',entry.message));
       if(entry.wish){const wish=el('div','entry-wish');wish.append(el('span','', 'WENS VOOR 2027'),el('p','',entry.wish));card.append(wish);}
+      const isOwn=own?.id===entry.id;
+      const canReact=Boolean(own)&&!isOwn;
       const actions=el('div','entry-reactions');
       for(const [kind,label] of Object.entries(reactionLabels)){
         const button=el('button','reaction',label+' '+(entry.reactions[kind]||0));
-        button.type='button';button.disabled=!canReact;button.setAttribute('aria-pressed',String(entry.myReaction===kind));
-        button.addEventListener('click',()=>run(()=>api('/api/reaction','POST',{id:entry.id,kind:entry.myReaction===kind?null:kind})));
+        button.type='button';button.disabled=!canReact;button.setAttribute('aria-pressed',String(!isOwn&&entry.myReaction===kind));
+        button.addEventListener('click',()=>{if(canReact)run(()=>api('/api/reaction','POST',{id:entry.id,kind:entry.myReaction===kind?null:kind}));});
         actions.append(button);
       }
-      card.append(actions);wrap.append(card);
+      card.append(actions);
+      if(isOwn)card.append(el('p','own-reaction-note','Uw eigen verklaring valt buiten het reactieprotocol.'));
+      wrap.append(card);
     }
   }
   function renderVotes(entries){
@@ -114,7 +118,7 @@
   }
   function render(data,prefill=false){
     byId('entryCount').textContent=data.entries.length;
-    renderEntries(data.entries,Boolean(data.own));renderVotes(data.entries);renderRegion(data.entries);
+    renderEntries(data.entries,data.own);renderVotes(data.entries);renderRegion(data.entries);
     if(prefill)fillForm(data.own);
     byId('regContent').hidden=false;
   }

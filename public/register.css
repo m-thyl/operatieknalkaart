@@ -44,3 +44,18 @@
 .reg-empty{border:1px dashed #425d4e;padding:18px;color:var(--muted);font-size:14px;text-align:center}
 button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:480px){.reg-fields{grid-template-columns:1fr}.reg-box{padding:14px}.reg-stat{align-items:flex-start;flex-direction:column}.reg-live{font-size:10px}.item-d .item-tag{margin-left:0}.reg-list-header h3{font-size:15px}}
+
+/* Reaction protocol — consistent with the existing dossier system. */
+.reaction-protocol{margin:12px 0 16px;padding:13px 15px;border:1px solid var(--line);background:#101b1a}
+.reaction-protocol h4{margin:0 0 9px;font:600 11px var(--mono);letter-spacing:.08em;color:var(--green)}
+.reaction-protocol dl{margin:0;display:grid;gap:8px}
+.reaction-protocol dl>div{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:baseline;gap:9px}
+.reaction-protocol dt{font-size:13px;color:var(--green);font-weight:600;white-space:nowrap}
+.reaction-protocol dd{font-size:13px;color:#bdcdc3;margin:0;overflow-wrap:anywhere}
+.reaction-protocol .reg-note{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.own-reaction-note{font:11px/1.5 var(--mono);color:var(--muted);margin:7px 0 0}
+.entry-reactions .reaction:disabled{opacity:.75;cursor:not-allowed}
+@media(max-width:350px){.reaction-protocol dl>div{grid-template-columns:1fr;gap:2px}}
+
+.item-d{margin-top:22px}
+.item-d .pv-mark{font-size:15px;letter-spacing:-.04em}
