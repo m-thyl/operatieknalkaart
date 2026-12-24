@@ -66,6 +66,17 @@ export default {
     if(!env.DB)return fail('Register nog niet gekoppeld.',503);
     try{
       if(url.pathname==='/api/register' && request.method==='GET') return await register(env.DB,participant);
+      if(url.pathname==='/api/register' && request.method==='DELETE'){
+        await env.DB.batch([
+        env.DB.prepare(
+          'DELETE FROM reactions WHERE participant=?'
+        ).bind(participant),
+        env.DB.prepare(
+          'DELETE FROM declarations WHERE participant=?'
+        ).bind(participant)
+      ]);
+        return await register(env.DB,participant);
+      }
       if(url.pathname==='/api/register' && request.method==='POST'){
         let d;
         try{
