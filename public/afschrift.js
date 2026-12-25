@@ -3,7 +3,7 @@ const mint='#afe1c1',paper='#f2f6ec',red='#ff7165';
 const votes={'not-guilty':'Onschuldig',guilty:'Schuldig',silent:'Zwijgrecht'};
 const tidy=t=>(t||'').replace(/\s+/gu,' ').trim();
 const mono=n=>'bold '+n+'px "Liberation Mono","Courier New",monospace';
-const sans=n=>'bold '+n+'px "Liberation Sans",Arial,sans-serif';
+const sans=n=>'bold '+n+'px "Liberation Sans",Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const graphemes=t=>typeof Intl.Segmenter==='function'?
   Array.from(new Intl.Segmenter('nl',{granularity:'grapheme'}).segment(t),s=>s.segment):Array.from(t);
 function wrap(ctx,text,width){
@@ -13,6 +13,7 @@ function wrap(ctx,text,width){
     if(ctx.measureText(joined).width<=width){line=joined;continue;}
     if(line)lines.push(line);
     line='';
+    if(ctx.measureText(word).width<=width){line=word;continue;}
     for(const g of graphemes(word)){
       if(line&&ctx.measureText(line+g).width>width){lines.push(line);line='';}
       line+=g;
@@ -21,42 +22,52 @@ function wrap(ctx,text,width){
   if(line)lines.push(line);
   return lines;
 }
+// A single screen per field. Fit all lines inside the safe area before recording.
+function fitBlock(ctx,body){
+  let paragraphs=body.split(/(?:\r?\n[ \t]*){2,}/).map(tidy).filter(Boolean);
+  if(paragraphs.length>5)paragraphs=[tidy(body)];
+  for(let size=66;size>=8;size--){
+    ctx.font=sans(size);
+    const lines=[],offsets=[];
+    let y=0;
+    for(const paragraph of paragraphs){
+      if(lines.length)y+=size*.49;
+      for(const row of wrap(ctx,paragraph,842)){
+        lines.push(row);offsets.push(y);y+=size*1.245;
+      }
+    }
+    const height=y-size*.245;
+    if(height<=931)return {size,lines,offsets,height};
+  }
+  throw Error('De tekst past niet in het afschrift.');
+}
 export function plan(ctx,own,location=false){
   const pv=String(own.id).padStart(3,'0');
   const city=location?[tidy(own.city),({BE:'BE',NL:'NL'})[own.country]].filter(Boolean).join(' / '):'';
   const scenes=[];let duration=0;
-  function add(label,lines,seconds){
-    scenes.push({label,lines,glyphs:lines.map(graphemes),at:duration,seconds});duration+=seconds;
+  function add(label,seconds,block={}){
+    scenes.push({label,lines:[],at:duration,seconds,...block});duration+=seconds;
   }
-  add('intro',[],1.2);
-  add('alias',[],1);
-  ctx.font=sans(66);
-  let excerpt=false;
-  for(const [label,body] of [['VERKLARING',own.message],['WENS VOOR 2027',own.wish]]){
-    const full=tidy(body);
-    if(!full)continue;
-    const glyphs=graphemes(full);
-    let cut=glyphs.length>86;
-    let summary=full;
-    if(cut){
-      excerpt=true;
-      const start=glyphs.slice(0,85).join('');
-      const split=start.lastIndexOf(' ');
-      summary=(split>start.length*.64?start.slice(0,split):start).trimEnd()+'…';
-    }
-    const rows=wrap(ctx,summary,840);
-    const seconds=Math.max(3,Math.min(4.8,graphemes(summary).length/17+.32));
-    const title=label+(cut?' / UITTREKSEL':'');
-    if(rows.length>=4 && seconds>=3.6){
-      const half=Math.ceil(rows.length/2);
-      const fraction=Math.min(.59,Math.max(.43,rows.slice(0,half).join(' ').length/summary.length));
-      add(title,rows.slice(0,half),seconds*fraction);
-      add(title+'  ›',rows.slice(half),seconds*(1-fraction));
-    }else add(title,rows,seconds);
+  // The timeline always lasts exactly 15 seconds, including sparse entries.
+  const hasPlea=Boolean(votes[own.vote]);
+  const fields=[['VERKLARING',own.message],['WENS VOOR 2027',own.wish]].filter(([,body])=>tidy(body));
+  add('intro',1.2);
+  add('alias',1.3);
+  if(fields.length===2){
+    for(const [label,body] of fields)add(label,hasPlea?4.75:5.5,fitBlock(ctx,body));
+    if(hasPlea)add('SCHULDVRAAG',1.5,{lines:[votes[own.vote]]});
+  }else if(fields.length===1){
+    const [label,body]=fields[0];
+    add(label,hasPlea?6.5:7.5,fitBlock(ctx,body));
+    if(hasPlea)add('SCHULDVRAAG',2.5,{lines:[votes[own.vote]]});
+    add('dossier',hasPlea?2:3.5);
+  }else{
+    add('SCHULDVRAAG',4,{lines:[votes[own.vote]||'Geen antwoord']});
+    add('dossier',3);
+    add('greeting',4);
   }
-  if(votes[own.vote])add('SCHULDVRAAG',[votes[own.vote]],1.5);
-  add('outro',[],1.5);
-  return {pv,name:tidy(own.codename),city,scenes,duration,excerpt};
+  add('outro',1.5);
+  return {pv,name:tidy(own.codename),city,scenes,duration};
 }
 export function draw(c,img,film,time){
   const w=c.canvas.width;
@@ -97,19 +108,21 @@ export function draw(c,img,film,time){
     text('PV '+film.pv+'  /  CODENAAM',112,778,mono(40),mint);
     text(film.name,108,954,sans(115));
     if(film.city)text(film.city,112,1073,mono(38),mint);
+  }else if(scene.label==='dossier'||scene.label==='greeting'){
+    const greeting=scene.label==='greeting';
+    text('PV '+film.pv+'  /  OPERATIE KNALKAART',112,645,mono(38),mint);
+    text(greeting?'Gelukkig':'Afschrift',108,885,sans(138));
+    text(greeting?'nieuwjaar,':'vrijgegeven.',108,1025,sans(138));
+    text(greeting?'medeplichtige.':film.name,112,1175,sans(79),mint);
   }else if(!end){
     const plea=scene.label==='SCHULDVRAAG';
-    text('PV '+film.pv+'  /  '+scene.label,112,448,mono(34),mint);
-    const top=985-(scene.lines.length-1)*42;
-    text(plea?'Hoe pleit u?':film.name,108,top-166,sans(62),mint);
-    rect(112,top-106,90+500*t/scene.seconds,5,mint);
-    const step=Math.min(.74,scene.seconds*.62/scene.lines.length);
-    scene.lines.forEach((s,i)=>{
-      const gs=scene.glyphs[i];
-      const age=t-i*step;
-      if(age<0)return;
-      const n=Math.floor(220*age)+2;
-      text(plea?s:gs.slice(0,n).join(''),112,top+84*i,sans(plea?116:66),!plea&&age<step?mint:paper);
+    text('PV '+film.pv+'  /  '+scene.label,112,389,mono(37),mint);
+    const start=plea?925:540+(931-scene.height)/2;
+    text(plea?'Hoe pleit u?':film.name,110,start-78,sans(58),mint);
+    rect(112,start-39,90+500*t/scene.seconds,5,mint);
+    if(plea)text(scene.lines[0],110,1040,sans(116));
+    else scene.lines.forEach((s,i)=>{
+      text(s,112,start+scene.size*.8+scene.offsets[i],sans(scene.size),paper,848);
     });
   }else{
     text('BESLUIT   /   PV '+film.pv,112,556,mono(39),mint);
@@ -127,7 +140,7 @@ export function draw(c,img,film,time){
   rect(112,1552,856,3,'#43564d');rect(112,1552,856*time/film.duration,3,mint);
   text('FICTIEF DOSSIER',112,1630,mono(31),mint);
   text('FinchLabs',770,1630,mono(31),mint);
-  if(t<.095)for(let i=0;i<5;i++)rect(0,(time*3015+i*281)%1920,1080,5+i*3,'#bcffda4a');
+  if((intro||end||scene.label==='alias')&&t<.095)for(let i=0;i<5;i++)rect(0,(time*3015+i*281)%1920,1080,5+i*3,'#bcffda4a');
   if(time>film.duration-.15)rect(0,0,1080,1920,'rgba(2,10,9,'+Math.min(1,(time-film.duration+.15)/.15)+')');
 }
 // Mono sound bed with short radio signals, typing and a stamp.
@@ -148,10 +161,7 @@ export function soundtrack(film,rate){
     hit(s.at+.04,880,.115,.045,.5);
     if(s.label==='intro')hit(.19,1230,.1,.06,.2);
     else if(s.label==='outro'){hit(s.at+.13,78,.51,.19,.12);hit(s.at+.13,164,.23,.053,1.3);}
-    else s.lines.forEach((line,i)=>{
-      const start=s.at+i*Math.min(.74,s.seconds*.62/s.lines.length);
-      for(let j=0;j<Math.ceil(line.length/12);j++)hit(start+j*.051,560+Math.random()*180,.12,.016,1.3);
-    });
+    else if(s.lines.length)for(let j=0;j<3;j++)hit(s.at+.045+j*.055,610+80*j,.085,.014,1.3);
   }
   return pcm;
 }
@@ -166,7 +176,7 @@ export function openCopy(own){
     <div data-pv="setup">
       <p>Uw afschrift bevat uw codenaam en de laatst opgeslagen verklaring, wens en antwoord op de schuldvraag, voor zover ingevuld.</p>
       <p class="pv-note">Controleer de inhoud voor u deelt. Niet-opgeslagen wijzigingen komen niet in beeld.</p>
-      <label data-pv="place"><input type="checkbox"> Plaats en land vermelden</label>
+      <label data-pv="place"><input type="checkbox" data-pv="location"> Plaats en land vermelden</label>
       <label><input type="checkbox" data-pv="sound" checked> Geluidseffecten</label>
       <label><input type="checkbox" data-pv="light"> Lagere resolutie (720p)</label>
       <button type="button" class="primary" data-pv="make">Afschrift aanmaken</button>
@@ -214,10 +224,12 @@ export function openCopy(own){
     url=null;file=null;part('save').removeAttribute('href');
     canvas.width=1;canvas.height=1;
   }
+  function currentPlan(){
+    return plan(ctx,own,part('location').checked);
+  }
   function setup(){
     reset();show('setup');
-    const film=plan(ctx,own,q('label input').checked);
-    status('Duur circa '+Math.ceil(film.duration)+' seconden. '+(film.excerpt?'Lange teksten verschijnen als uittreksel. Uw originele tekst blijft bewaard. ':'')+'De opname gebeurt op dit toestel.');
+    status('15 seconden · Volledige tekst. Pauzeer de video om rustig te lezen.');
   }
   function close(){
     if(!dialog.isConnected)return;
@@ -254,7 +266,7 @@ export function openCopy(own){
     if(job)return;
     const j=job={parts:[],sound:part('sound').checked};
     try{
-      const film=j.film=plan(ctx,own,q('label input').checked);
+      const film=j.film=currentPlan();
       show('record');q('progress').value=0;
       status('Blijf op deze pagina tot het afschrift klaar is.');
       j.timer=setTimeout(()=>failed(j),15000);

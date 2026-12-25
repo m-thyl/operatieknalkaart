@@ -66,3 +66,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .entry-reactions .reaction{padding:9px 2px;min-height:44px}
 @media(max-width:650px){.entry-reactions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.entry-reactions .reaction{font-size:12px}}
+
+.entry-reactions.received .reaction:disabled{
+  opacity:1;filter:grayscale(1);color:#9ba3a0;-webkit-text-fill-color:currentColor;
+  background:#ffffff04;border-color:#ffffff30;cursor:default;
+}
+.entry-reactions.received .reaction-count{color:#e1e6e3;font-weight:700;font-variant-numeric:tabular-nums}

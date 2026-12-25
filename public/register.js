@@ -44,13 +44,19 @@
       if(entry.message)card.append(el('p','entry-text',entry.message));
       if(entry.wish){const wish=el('div','entry-wish');wish.append(el('span','', 'WENS VOOR 2027'),el('p','',entry.wish));card.append(wish);}
       const isOwn=own?.id===entry.id;
-      if(isOwn){wrap.append(card);continue;}
-      const canReact=Boolean(own);
-      const actions=el('div','entry-reactions');
+      const canReact=Boolean(own)&&!isOwn;
+      const actions=el('div',isOwn?'entry-reactions received':'entry-reactions');
+      actions.setAttribute('role','group');
+      actions.setAttribute('aria-label',isOwn?'Ontvangen reacties op uw verklaring':'Reacties op deze verklaring');
       for(const [kind,label] of Object.entries(reactionLabels)){
-        const button=el('button','reaction',label+' '+(entry.reactions[kind]||0));
-        button.type='button';button.disabled=!canReact;button.setAttribute('aria-pressed',String(!isOwn&&entry.myReaction===kind));
-        button.addEventListener('click',()=>{if(canReact)run(()=>api('/api/reaction','POST',{id:entry.id,kind:entry.myReaction===kind?null:kind}));});
+        const button=el('button','reaction',label+' ');
+        button.append(el('span','reaction-count',String(entry.reactions[kind]||0)));
+        button.type='button';
+        button.disabled=!canReact;
+        if(canReact){
+          button.setAttribute('aria-pressed',String(entry.myReaction===kind));
+          button.addEventListener('click',()=>run(()=>api('/api/reaction','POST',{id:entry.id,kind:entry.myReaction===kind?null:kind})));
+        }
         actions.append(button);
       }
       card.append(actions);
@@ -134,7 +140,7 @@
     const saved=snapshot;
     copyButton.disabled=true;
     try{
-      const {openCopy}=await import('./afschrift.js?v=2');
+      const {openCopy}=await import('./afschrift.js?v=4');
       if(open()&&saved===snapshot&&!busy){
         closeCopy?.();
         closeCopy=openCopy(saved);
