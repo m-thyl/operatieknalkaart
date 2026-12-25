@@ -1,4 +1,4 @@
-import {exportMp4} from './pv-mp4.js?v=1';
+
 // Operatie Knalkaart 2027 · local-only audiovisual copies.
 const TOTAL_SECONDS=20;
 const mint='#afe1c1',paper='#f2f6ec',red='#ff7165';
@@ -226,7 +226,7 @@ function awaitMedia(video,event,action){
     const done=()=>{clearTimeout(timer);video.removeEventListener(event,ok);video.removeEventListener('error',bad)};
     const ok=()=>{done();resolve()};
     const bad=()=>{done();reject(Error('Video kan niet worden gelezen'))};
-    const timer=setTimeout(bad,12000);
+    const timer=setTimeout(bad,3500);
     video.addEventListener(event,ok,{once:true});video.addEventListener('error',bad,{once:true});
     try{action?.()}catch{bad()}
   });
@@ -234,7 +234,7 @@ function awaitMedia(video,event,action){
 export async function verifyDecision(video,film){
   if(video.readyState<1)await awaitMedia(video,'loadedmetadata');
   if(Number.isFinite(video.duration)&&Math.abs(video.duration-film.duration)>.6)throw Error('Verkeerde videoduur');
-  const end=film.scenes.at(-1),at=Math.min(film.duration-.18,Number.isFinite(video.duration)?video.duration-.15:film.duration-.18);
+  const end=film.scenes.at(-1),at=Math.min(film.duration-.8,Number.isFinite(video.duration)?video.duration-.15:film.duration-.8);
   if(at<end.at+end.wishAt)throw Error('Besluit te kort');
   video.pause();
   await awaitMedia(video,'seeked',()=>{video.currentTime=at});
@@ -271,6 +271,7 @@ export function openCopy(own){
       <label data-pv="place"><input type="checkbox" data-pv="location"> Plaats en land vermelden</label>
       <label><input type="checkbox" data-pv="sound" checked> Geluidseffecten</label>
       <label><input type="checkbox" data-pv="light"> Lagere resolutie (720p)</label>
+      <label data-pv="compatLabel"><input type="checkbox" data-pv="compat"> Compatibiliteitsmodus (realtime)</label>
       <button type="button" class="primary" data-pv="make">Afschrift aanmaken</button>
     </div>
     <div data-pv="record" hidden>
@@ -332,10 +333,10 @@ export function openCopy(own){
   function visibility(){
     if(document.hidden&&job){setup();status('Opname onderbroken. Houd deze pagina open en probeer opnieuw.');}
   }
-  function failed(j){
+  function failed(j,reason){
     if(j!==job)return;
     setup();part('light').checked=true;
-    status('Opname mislukt. Probeer 720p zonder geluid of open het dossier in een andere browser.');
+    status('Export mislukt · '+(reason?.message||'De browser stopte de opname.')+' Probeer de andere exportmodus.');
   }
   async function finish(j,blob=null){
     if(job!==j)return;
@@ -345,34 +346,43 @@ export function openCopy(own){
     const candidate=new File(blob?[blob]:j.parts,['Operatie-2027-PV-'+j.film.pv+'.'+ext],{type});
     clearTimeout(j.timer);
     status('Afschrift controleren…');
-    // Keep the result controls hidden until the actual encoded decision decodes.
+    let warning='';
     const checkURL=URL.createObjectURL(candidate);
     url=checkURL;
     video.controls=false;video.preload='auto';
     part('save').hidden=true;part('share').hidden=true;part('again').hidden=true;
-    video.src=url;show('result');
+    video.muted=false;video.defaultMuted=false;video.src=url;show('result');
     try{
       await verifyDecision(video,j.film);
       if(job!==j)return;
     }catch(error){
       if(job!==j)return;
-      console.warn('PV validation',error);
-      setup();
-      part('light').checked=true;
-      status('Het eindbeeld ontbreekt of kon niet worden gecontroleerd. Maak het afschrift opnieuw aan in 720p. Er is geen onvolledig afschrift opgeslagen.');
-      return;
+      if(video.error||/Verkeerde videoduur|Besluit te kort/.test(error.message)){
+        part('compat').checked=!!blob;
+        return failed(j,video.error?Error('Voorbeeld niet afspeelbaar.'):error);
+      }
+      if(/Besluit niet zichtbaar/.test(error.message)){
+        setup();part('compat').checked=!!blob;
+        status('Het besluit ontbreekt in het controlebeeld. Probeer opnieuw met de andere exportmodus.');
+        return;
+      }
+      warning='Eindcontrole niet beschikbaar. Controleer het einde in de voorvertoning. ';
+    }
+    if(j.sound&&video.audioTracks?.length===0&&video.readyState>=1){
+      part('compat').checked=!!blob;
+      return failed(j,Error('Geen audiospoor gevonden.'));
     }
     file=candidate;
     release();
     video.controls=true;
-    video.currentTime=0;
+    try{video.currentTime=0}catch{}
     part('save').hidden=false;part('again').hidden=false;
     part('save').href=url;part('save').download=file.name;
     let share=false;
     try{share=!!navigator.share&&!!navigator.canShare?.({files:[file]});}catch{}
     part('share').hidden=!share;
     show('result');
-    status('AFSCHRIFT BESCHIKBAAR · '+ext.toUpperCase()+' · '+(file.size/1e6).toFixed(1)+' MB'+(j.sound?'':' · zonder geluid')+
+    status(warning+(blob?'MP4-export':'Realtime')+' · '+ext.toUpperCase()+' · '+(file.size/1e6).toFixed(1)+' MB'+(j.sound?'':' · zonder geluid')+
       (share?'':' · Sla het bestand op om het zelf te delen.'));
   }
   async function make(){
@@ -383,27 +393,36 @@ export function openCopy(own){
       show('record');q('progress').value=0;
       status('Blijf op deze pagina tot het afschrift klaar is.');
       j.timer=setTimeout(()=>failed(j),120000);
-      // Start audio context within the click gesture for fallback browsers.
+      // A suspended Web Audio context must never block the file encoder.
       if(j.sound&&(window.AudioContext||window.webkitAudioContext)){
         const Audio=window.AudioContext||window.webkitAudioContext;
-        j.ac=new Audio();
-        await j.ac.resume().catch(()=>{});
+        try{j.ac=new Audio();j.ac.resume().catch(()=>{});}catch{}
       }
-      await ready;
+      await Promise.race([ready,new Promise(r=>setTimeout(r,3000))]);
       if(job!==j)return;
       const img=photo.naturalWidth?photo:null;
       const phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||
         (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
       const light=phone||part('light').checked;
-      const direct=await exportMp4({canvas,film,draw:t=>draw(ctx,img,film,t),soundtrack,sound:j.sound,light,
+      let direct=null;
+      if(!part('compat').checked){
+       try{
+        const {exportMp4}=await import('./pv-mp4.js?v=2');
+        if(job!==j)return;
+        direct=await exportMp4({canvas,film,draw:t=>draw(ctx,img,film,t),soundtrack,sound:j.sound,light,
         active:()=>job===j,progress:p=>{q('progress').value=p;status('Videobestand opbouwen · '+Math.round(p*100)+'%')}});
+      if(job!==j)return;
+       }catch(e){console.warn('Directe export niet beschikbaar',e)}
+      }
       if(job!==j)return;
       if(direct){j.ended=true;await finish(j,direct);return}
       if(!canvas.captureStream||!window.MediaRecorder)throw Error('Geen geschikte encoder');
       // Older browsers: capture every frame at a lighter resolution.
       status('Compatibiliteitsopname · Houd deze pagina open.');
       if(j.sound){
-        if(!j.ac||j.ac.state!=='running')throw Error('Geluid niet beschikbaar');
+        if(j.ac&&j.ac.state!=='running')await Promise.race([j.ac.resume().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+        if(job!==j)return;
+        if(!j.ac||j.ac.state!=='running')throw Error('Geluid niet beschikbaar.');
         j.out=j.ac.createMediaStreamDestination();
         const pcm=soundtrack(film,j.ac.sampleRate);
         const buffer=j.ac.createBuffer(1,pcm.length,j.ac.sampleRate);
@@ -468,7 +487,7 @@ export function openCopy(own){
         j.raf=requestAnimationFrame(frame);
       }
       frame();
-    }catch{failed(j);}
+    }catch(e){failed(j,e);}
   }
   part('share').onclick=async()=>{
     if(!file)return;
@@ -480,7 +499,10 @@ export function openCopy(own){
   part('make').onclick=make;
   part('place').hidden=!(own.city||['BE','NL'].includes(own.country));
   q('h2 span').textContent=String(own.id).padStart(3,'0');
-  if(!window.AudioContext&&!window.webkitAudioContext){part('sound').checked=false;part('sound').disabled=true;}
+  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(mobile){part('light').checked=true;part('light').disabled=true}
+  part('compatLabel').hidden=!canvas.captureStream||!window.MediaRecorder||!window.VideoEncoder;
+  part('sound').checked=true;
   dialog.showModal();
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',close);
