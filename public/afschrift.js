@@ -1,3 +1,4 @@
+import {exportMp4} from './pv-mp4.js?v=1';
 // Operatie Knalkaart 2027 · local-only audiovisual copies.
 const TOTAL_SECONDS=20;
 const mint='#afe1c1',paper='#f2f6ec',red='#ff7165';
@@ -218,6 +219,44 @@ export function soundtrack(film,rate){
   }
   return pcm;
 }
+// Decode the final scene from the actual output, not from the source canvas.
+// The red stamp and bright final text are checked in their respective regions.
+function awaitMedia(video,event,action){
+  return new Promise((resolve,reject)=>{
+    const done=()=>{clearTimeout(timer);video.removeEventListener(event,ok);video.removeEventListener('error',bad)};
+    const ok=()=>{done();resolve()};
+    const bad=()=>{done();reject(Error('Video kan niet worden gelezen'))};
+    const timer=setTimeout(bad,12000);
+    video.addEventListener(event,ok,{once:true});video.addEventListener('error',bad,{once:true});
+    try{action?.()}catch{bad()}
+  });
+}
+export async function verifyDecision(video,film){
+  if(video.readyState<1)await awaitMedia(video,'loadedmetadata');
+  if(Number.isFinite(video.duration)&&Math.abs(video.duration-film.duration)>.6)throw Error('Verkeerde videoduur');
+  const end=film.scenes.at(-1),at=Math.min(film.duration-.18,Number.isFinite(video.duration)?video.duration-.15:film.duration-.18);
+  if(at<end.at+end.wishAt)throw Error('Besluit te kort');
+  video.pause();
+  await awaitMedia(video,'seeked',()=>{video.currentTime=at});
+  if(video.readyState<2)await awaitMedia(video,'loadeddata');
+  const canvas=document.createElement('canvas');canvas.width=216;canvas.height=384;
+  const c=canvas.getContext('2d',{willReadFrequently:true});
+  c.drawImage(video,0,0,216,384);
+  const a=c.getImageData(0,0,216,384).data;
+  if(!decisionPixels(a,216,384))throw Error('Besluit niet zichtbaar in geëxporteerd bestand');
+  // Return playback to the start, preserving the verified file.
+}
+export function decisionPixels(a,w,h){
+  let red=0,white=0,green=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=4*(y*w+x);const r=a[i],g=a[i+1],b=a[i+2];
+    const v=y/h,u=x/w;
+    if(v>.41&&v<.55&&r>115&&r>g*1.35&&r>b*1.35)red++;
+    if(u>.08&&u<.9&&v>.59&&v<.64&&r>145&&g>150&&b>135)white++;
+    if(u>.08&&u<.5&&v>.65&&v<.72&&g>145&&r>100&&g>r*1.08)green++;
+  }
+  return red>100&&white>60&&green>60;
+}
 const codecs=['video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
 export function openCopy(own){
   const dialog=document.createElement('dialog');
@@ -281,7 +320,7 @@ export function openCopy(own){
     return plan(ctx,own,part('location').checked);
   }
   function setup(){
-    reset();show('setup');
+    reset();video.controls=true;part('save').hidden=false;part('again').hidden=false;show('setup');
     status(TOTAL_SECONDS+' seconden · Volledige tekst. Pauzeer de video om rustig te lezen.');
   }
   function close(){
@@ -298,15 +337,36 @@ export function openCopy(own){
     setup();part('light').checked=true;
     status('Opname mislukt. Probeer 720p zonder geluid of open het dossier in een andere browser.');
   }
-  function finish(j){
+  async function finish(j,blob=null){
     if(job!==j)return;
-    if(!j.ended||!j.parts.length)return failed(j);
-    const type=(j.parts[0].type||j.rec.mimeType).split(';')[0];
+    if(!blob&&(!j.ended||!j.parts.length))return failed(j);
+    const type=(blob?.type||j.parts[0].type||j.rec.mimeType).split(';')[0];
     const ext=type.includes('mp4')?'mp4':'webm';
-    file=new File(j.parts,['Operatie-2027-PV-'+j.film.pv+'.'+ext],{type});
+    const candidate=new File(blob?[blob]:j.parts,['Operatie-2027-PV-'+j.film.pv+'.'+ext],{type});
+    clearTimeout(j.timer);
+    status('Afschrift controleren…');
+    // Keep the result controls hidden until the actual encoded decision decodes.
+    const checkURL=URL.createObjectURL(candidate);
+    url=checkURL;
+    video.controls=false;video.preload='auto';
+    part('save').hidden=true;part('share').hidden=true;part('again').hidden=true;
+    video.src=url;show('result');
+    try{
+      await verifyDecision(video,j.film);
+      if(job!==j)return;
+    }catch(error){
+      if(job!==j)return;
+      console.warn('PV validation',error);
+      setup();
+      part('light').checked=true;
+      status('Het eindbeeld ontbreekt of kon niet worden gecontroleerd. Maak het afschrift opnieuw aan in 720p. Er is geen onvolledig afschrift opgeslagen.');
+      return;
+    }
+    file=candidate;
     release();
-    url=URL.createObjectURL(file);
-    video.src=url;
+    video.controls=true;
+    video.currentTime=0;
+    part('save').hidden=false;part('again').hidden=false;
     part('save').href=url;part('save').download=file.name;
     let share=false;
     try{share=!!navigator.share&&!!navigator.canShare?.({files:[file]});}catch{}
@@ -322,26 +382,39 @@ export function openCopy(own){
       const film=j.film=currentPlan();
       show('record');q('progress').value=0;
       status('Blijf op deze pagina tot het afschrift klaar is.');
-      j.timer=setTimeout(()=>failed(j),15000);
-      if(j.sound){
+      j.timer=setTimeout(()=>failed(j),120000);
+      // Start audio context within the click gesture for fallback browsers.
+      if(j.sound&&(window.AudioContext||window.webkitAudioContext)){
         const Audio=window.AudioContext||window.webkitAudioContext;
         j.ac=new Audio();
-        await j.ac.resume();
-        if(job!==j)return;
+        await j.ac.resume().catch(()=>{});
+      }
+      await ready;
+      if(job!==j)return;
+      const img=photo.naturalWidth?photo:null;
+      const phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||
+        (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+      const light=phone||part('light').checked;
+      const direct=await exportMp4({canvas,film,draw:t=>draw(ctx,img,film,t),soundtrack,sound:j.sound,light,
+        active:()=>job===j,progress:p=>{q('progress').value=p;status('Videobestand opbouwen · '+Math.round(p*100)+'%')}});
+      if(job!==j)return;
+      if(direct){j.ended=true;await finish(j,direct);return}
+      if(!canvas.captureStream||!window.MediaRecorder)throw Error('Geen geschikte encoder');
+      // Older browsers: capture every frame at a lighter resolution.
+      status('Compatibiliteitsopname · Houd deze pagina open.');
+      if(j.sound){
+        if(!j.ac||j.ac.state!=='running')throw Error('Geluid niet beschikbaar');
         j.out=j.ac.createMediaStreamDestination();
         const pcm=soundtrack(film,j.ac.sampleRate);
         const buffer=j.ac.createBuffer(1,pcm.length,j.ac.sampleRate);
         buffer.getChannelData(0).set(pcm);
         j.source=j.ac.createBufferSource();j.source.buffer=buffer;j.source.connect(j.out);
       }
-      await ready;
-      if(job!==j)return;
-      const img=photo.naturalWidth?photo:null;
       const formats=[...new Set(codecs.map(s=>j.sound?s:s.split(',')[0]))];
-      for(const size of part('light').checked?[720]:[1080,720]){
+      for(const size of light?[720]:[1080,720]){
         canvas.width=size;canvas.height=size*16/9;
         draw(ctx,img,film,0);
-        const stream=j.stream=canvas.captureStream(30);
+        const stream=j.stream=canvas.captureStream(24);
         if(j.sound)stream.addTrack(j.out.stream.getAudioTracks()[0]);
         for(const mimeType of formats){
           try{
@@ -365,11 +438,8 @@ export function openCopy(own){
       let previous=-1,decisionDrawn=false;
       function paint(t){
         draw(ctx,img,film,t);
-        if(!decisionDrawn&&t>=completeAt){
-          decisionDrawn=true;
-          // Request a capture when supported, even on a throttled canvas.
-          try{j.stream.getVideoTracks()[0]?.requestFrame?.();}catch{}
-        }
+        if(t>=completeAt)decisionDrawn=true;
+        try{j.stream.getVideoTracks()[0]?.requestFrame?.();}catch{}
       }
       function frame(){
         if(job!==j)return;
@@ -387,8 +457,8 @@ export function openCopy(own){
           if(j.rec.state!=='inactive')j.rec.stop();
           return;
         }
-        if(Math.floor(t*30)!==previous){
-          previous=Math.floor(t*30);paint(t);
+        if(Math.floor(t*24)!==previous){
+          previous=Math.floor(t*24);paint(t);
           q('progress').value=t/film.duration;
           if(j.left!==Math.ceil(film.duration-t)){
             j.left=Math.ceil(film.duration-t);
@@ -414,7 +484,7 @@ export function openCopy(own){
   dialog.showModal();
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',close);
-  if(!ctx||!canvas.captureStream||!window.MediaRecorder){
+  if(!ctx||(!(window.VideoEncoder&&window.VideoFrame)&&(!canvas.captureStream||!window.MediaRecorder))){
     part('setup').hidden=true;
     status('Deze browser kan geen video opnemen. Gebruik een browser met ondersteuning voor video-opname. Uw verklaring blijft bewaard.');
   }else setup();
