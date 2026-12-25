@@ -190,11 +190,14 @@ export function draw(c,img,film,time){
 // Mono sound bed with short radio signals, typing and a stamp.
 export function soundtrack(film,rate){
   const pcm=new Float32Array(Math.ceil(film.duration*rate));
+  // Use the same noise waveform in both exports.
+  let seed=2027;
+  const noiseSample=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)-.5;
   function hit(at,hz,amp,decay,noise){
     const offset=Math.round(at*rate);
     for(let i=0;i<rate*decay*5&&offset+i<pcm.length;i++){
       const t=i/rate;
-      pcm[offset+i]+=amp*Math.exp(-t/decay)*(Math.sin(6.283*hz*t)+(Math.random()-.5)*noise);
+      pcm[offset+i]+=amp*Math.exp(-t/decay)*(Math.sin(6.283*hz*t)+noiseSample()*noise);
     }
   }
   for(let i=0;i<pcm.length;i++){
@@ -322,7 +325,7 @@ export function openCopy(own){
   }
   function setup(){
     reset();video.controls=true;part('save').hidden=false;part('again').hidden=false;show('setup');
-    status(TOTAL_SECONDS+' seconden · Volledige tekst. Pauzeer de video om rustig te lezen.');
+    status(TOTAL_SECONDS+' seconden · Volledige tekst · Export 11');
   }
   function close(){
     if(!dialog.isConnected)return;
@@ -345,45 +348,37 @@ export function openCopy(own){
     const ext=type.includes('mp4')?'mp4':'webm';
     const candidate=new File(blob?[blob]:j.parts,['Operatie-2027-PV-'+j.film.pv+'.'+ext],{type});
     clearTimeout(j.timer);
-    status('Afschrift controleren…');
-    let warning='';
-    const checkURL=URL.createObjectURL(candidate);
-    url=checkURL;
-    video.controls=false;video.preload='auto';
-    part('save').hidden=true;part('share').hidden=true;part('again').hidden=true;
-    video.muted=false;video.defaultMuted=false;video.src=url;show('result');
-    try{
-      await verifyDecision(video,j.film);
-      if(job!==j)return;
-    }catch(error){
-      if(job!==j)return;
-      if(video.error||/Verkeerde videoduur|Besluit te kort/.test(error.message)){
-        part('compat').checked=!!blob;
-        return failed(j,video.error?Error('Voorbeeld niet afspeelbaar.'):error);
-      }
-      if(/Besluit niet zichtbaar/.test(error.message)){
-        setup();part('compat').checked=!!blob;
-        status('Het besluit ontbreekt in het controlebeeld. Probeer opnieuw met de andere exportmodus.');
-        return;
-      }
-      warning='Eindcontrole niet beschikbaar. Controleer het einde in de voorvertoning. ';
-    }
-    if(j.sound&&video.audioTracks?.length===0&&video.readyState>=1){
-      part('compat').checked=!!blob;
-      return failed(j,Error('Geen audiospoor gevonden.'));
-    }
+    // Never discard an export because the preview cannot seek or decode.
     file=candidate;
     release();
-    video.controls=true;
-    try{video.currentTime=0}catch{}
+    const checkURL=url=URL.createObjectURL(candidate);
+    video.controls=true;video.preload='auto';video.muted=false;video.defaultMuted=false;
     part('save').hidden=false;part('again').hidden=false;
     part('save').href=url;part('save').download=file.name;
+    video.src=url;
     let share=false;
     try{share=!!navigator.share&&!!navigator.canShare?.({files:[file]});}catch{}
     part('share').hidden=!share;
     show('result');
-    status(warning+(blob?'MP4-export':'Realtime')+' · '+ext.toUpperCase()+' · '+(file.size/1e6).toFixed(1)+' MB'+(j.sound?'':' · zonder geluid')+
-      (share?'':' · Sla het bestand op om het zelf te delen.'));
+    const info=(blob?'MP4-export':'Realtime')+' · '+ext.toUpperCase()+' · '+(file.size/1e6).toFixed(1)+' MB'+(j.sound?'':' · zonder geluid');
+    status(info+' · Speel het afschrift af en controleer het besluit.');
+    if(mobile)return; // Avoid a second decoder and automatic seeking on phones.
+    // Check an independent muted player. Never seek the user's preview.
+    const probe=document.createElement('video');
+    probe.playsInline=true;probe.muted=true;probe.preload='auto';
+    probe.src=checkURL;
+    try{
+      await verifyDecision(probe,j.film);
+      if(url===checkURL)status(info+' · Eindbeeld herkend.');
+    }catch(error){
+      if(url!==checkURL)return;
+      const note=/Verkeerde videoduur|Besluit te kort/.test(error.message)?
+        'Controleer de speelduur en het einde.':
+        'Eindbeeld niet automatisch bevestigd. Controleer de laatste seconden voor je deelt.';
+      status(info+' · '+note);
+    }finally{
+      probe.removeAttribute('src');probe.load();
+    }
   }
   async function make(){
     if(job)return;
@@ -398,6 +393,7 @@ export function openCopy(own){
         const Audio=window.AudioContext||window.webkitAudioContext;
         try{j.ac=new Audio();j.ac.resume().catch(()=>{});}catch{}
       }
+      if(j.sound)j.pcm=soundtrack(film,48000);
       await Promise.race([ready,new Promise(r=>setTimeout(r,3000))]);
       if(job!==j)return;
       const img=photo.naturalWidth?photo:null;
@@ -407,12 +403,11 @@ export function openCopy(own){
       let direct=null;
       if(!part('compat').checked){
        try{
-        const {exportMp4}=await import('./pv-mp4.js?v=2');
+        const {exportMp4}=await import('./pv-mp4.js?v=3');
         if(job!==j)return;
-        direct=await exportMp4({canvas,film,draw:t=>draw(ctx,img,film,t),soundtrack,sound:j.sound,light,
+        direct=await exportMp4({canvas,film,draw:t=>draw(ctx,img,film,t),soundtrack:()=>j.pcm,sound:j.sound,light,
         active:()=>job===j,progress:p=>{q('progress').value=p;status('Videobestand opbouwen · '+Math.round(p*100)+'%')}});
-      if(job!==j)return;
-       }catch(e){console.warn('Directe export niet beschikbaar',e)}
+         }catch(e){console.warn('Directe export niet beschikbaar',e)}
       }
       if(job!==j)return;
       if(direct){j.ended=true;await finish(j,direct);return}
@@ -424,8 +419,8 @@ export function openCopy(own){
         if(job!==j)return;
         if(!j.ac||j.ac.state!=='running')throw Error('Geluid niet beschikbaar.');
         j.out=j.ac.createMediaStreamDestination();
-        const pcm=soundtrack(film,j.ac.sampleRate);
-        const buffer=j.ac.createBuffer(1,pcm.length,j.ac.sampleRate);
+        const pcm=j.pcm;
+        const buffer=j.ac.createBuffer(1,pcm.length,48000);
         buffer.getChannelData(0).set(pcm);
         j.source=j.ac.createBufferSource();j.source.buffer=buffer;j.source.connect(j.out);
       }
