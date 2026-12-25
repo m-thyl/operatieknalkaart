@@ -1,6 +1,6 @@
 const CODE = 'SMOKKEL27';
 const MAX_ENTRIES = 500;
-const kinds = ['knal', 'secret', 'wish'];
+const kinds = ['knal', 'secret', 'suspect', 'wish'];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json = (body,status=200) => Response.json(body,{status,headers:{
   'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
@@ -30,6 +30,16 @@ async function readBody(request){
   if(!data || typeof data!=='object' || Array.isArray(data)) throw new Error('ongeldig formaat');
   return data;
 }
+// The original reactions table has a three-value CHECK. Keep its rows intact.
+let initialized;
+async function ensureSuspects(db){
+  if(initialized)return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS suspect_reactions (
+    declaration_id INTEGER NOT NULL REFERENCES declarations(id) ON DELETE CASCADE,
+    participant TEXT NOT NULL, PRIMARY KEY(declaration_id,participant)
+  )`).run();
+  initialized=true;
+}
 async function register(db,participant){
   // The participant token is never included in the public response.
   const [list,reactions,own]=await db.batch([
@@ -37,13 +47,14 @@ async function register(db,participant){
                  FROM declarations ORDER BY updated_at DESC,id DESC LIMIT ${MAX_ENTRIES}`),
     db.prepare(`SELECT r.declaration_id,r.kind,COUNT(*) AS total,
                   MAX(CASE WHEN r.participant=? THEN 1 ELSE 0 END) AS mine
-                FROM reactions r
+                FROM (SELECT declaration_id,participant,kind FROM reactions
+                      UNION ALL SELECT declaration_id,participant,'suspect' AS kind FROM suspect_reactions) r
                 JOIN declarations d ON d.id=r.declaration_id AND d.participant<>r.participant
                 GROUP BY r.declaration_id,r.kind`).bind(participant),
     db.prepare(`SELECT id,codename,message,wish,country,city,vote
                   FROM declarations WHERE participant=?`).bind(participant)
   ]);
-  const entries=list.results.map(item=>({...item,reactions:{knal:0,secret:0,wish:0},myReaction:null}));
+  const entries=list.results.map(item=>({...item,reactions:{knal:0,secret:0,suspect:0,wish:0},myReaction:null}));
   const map=new Map(entries.map(e=>[e.id,e]));
   for(const r of reactions.results){
     const e=map.get(r.declaration_id);
@@ -65,18 +76,9 @@ export default {
     }
     if(!env.DB)return fail('Register nog niet gekoppeld.',503);
     try{
+      await ensureSuspects(env.DB);
       if(url.pathname==='/api/register' && request.method==='GET') return await register(env.DB,participant);
-      if(url.pathname==='/api/register' && request.method==='DELETE'){
-        await env.DB.batch([
-        env.DB.prepare(
-          'DELETE FROM reactions WHERE participant=?'
-        ).bind(participant),
-        env.DB.prepare(
-          'DELETE FROM declarations WHERE participant=?'
-        ).bind(participant)
-      ]);
-        return await register(env.DB,participant);
-      }
+      if(url.pathname==='/api/register' && request.method==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM suspect_reactions WHERE participant=?').bind(participant),env.DB.prepare('DELETE FROM reactions WHERE participant=?').bind(participant),env.DB.prepare('DELETE FROM declarations WHERE participant=?').bind(participant)]);return await register(env.DB,participant);}
       if(url.pathname==='/api/register' && request.method==='POST'){
         let d;
         try{
@@ -84,7 +86,7 @@ export default {
           d={codename:clean(body.codename,40),message:clean(body.message,500),wish:clean(body.wish,240),
              country:clean(body.country,8),city:clean(body.city,60),vote:clean(body.vote,16)};
         }catch{return fail('Ongeldige invoer of te veel tekens.');}
-        if(!d.codename || (!d.message&&!d.wish&&!d.vote))return fail('Geef een codenaam en minstens één verklaring, wens of stem op.');
+        if(!d.codename || (!d.message&&!d.wish&&!d.vote))return fail('Geef een codenaam en minstens één verklaring, wens of antwoord op de schuldvraag op.');
         if(!['','BE','NL','OTHER'].includes(d.country)||!['','not-guilty','guilty','silent'].includes(d.vote))
           return fail('Ongeldige keuze.');
         if(d.city&&!d.country)return fail('Kies ook een land voor uw plaatsnaam.');
@@ -110,12 +112,19 @@ export default {
         if(!Number.isSafeInteger(id)||id<1||!(kind===null||kinds.includes(kind)))return fail('Ongeldige reactie.');
         const own=await env.DB.prepare('SELECT id FROM declarations WHERE participant=?').bind(participant).first();
         if(!own)return fail('Leg eerst uw eigen verklaring af om te reageren.',403);
-        if(own.id===id)return fail('Uw eigen verklaring valt buiten het reactieprotocol.',403);
+        if(own.id===id)return fail('U kunt alleen reageren op anderen.',403);
         const target=await env.DB.prepare('SELECT id FROM declarations WHERE id=?').bind(id).first();
         if(!target)return fail('Verklaring niet gevonden.',404);
-        if(kind===null)await env.DB.prepare('DELETE FROM reactions WHERE declaration_id=? AND participant=?').bind(id,participant).run();
-        else await env.DB.prepare(`INSERT INTO reactions(declaration_id,participant,kind) VALUES(?,?,?)
-          ON CONFLICT(declaration_id,participant) DO UPDATE SET kind=excluded.kind`).bind(id,participant,kind).run();
+        // Switch or retract in one atomic D1 batch, including switches between tables.
+        const changes=[
+          env.DB.prepare('DELETE FROM reactions WHERE declaration_id=? AND participant=?').bind(id,participant),
+          env.DB.prepare('DELETE FROM suspect_reactions WHERE declaration_id=? AND participant=?').bind(id,participant)
+        ];
+        if(kind==='suspect')changes.push(env.DB.prepare(
+          'INSERT INTO suspect_reactions(declaration_id,participant) VALUES(?,?)').bind(id,participant));
+        else if(kind!==null)changes.push(env.DB.prepare(
+          'INSERT INTO reactions(declaration_id,participant,kind) VALUES(?,?,?)').bind(id,participant,kind));
+        await env.DB.batch(changes);
         return await register(env.DB,participant);
       }
       return fail('Onbekend dossierverzoek.',404);
