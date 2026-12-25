@@ -93,7 +93,7 @@ footer{flex-direction:column;align-items:flex-start}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="/register.css?v=2027-2">
+<link rel="stylesheet" href="/register.css?v=2027-3">
 </head>
 <body>
 <div class="layout">
@@ -153,25 +153,27 @@ footer{flex-direction:column;align-items:flex-start}
 <div><label for="city">PLAATS (OPTIONEEL)</label><input id="city" maxlength="60" placeholder="Geen straat of adres" autocomplete="off"></div>
 <div><label for="statement">UW VERKLARING</label><textarea id="statement" maxlength="500" rows="3" placeholder="Ik ontken iedere betrokkenheid…"></textarea></div>
 <div><label for="wish">GEHEIME OPDRACHT / WENS VOOR 2027</label><textarea id="wish" maxlength="240" rows="2" placeholder="Laat iets moois achter voor andere medeplichtigen."></textarea></div>
-<fieldset class="reg-votes"><legend>STEMVERKLARING (OPTIONEEL)</legend>
-<label><input type="radio" name="vote" value="not-guilty"> Niet schuldig</label>
-<label><input type="radio" name="vote" value="guilty"> Schuldig</label>
-<label><input type="radio" name="vote" value="silent"> Ik beroep mij op mijn zwijgrecht</label>
-<label><input type="radio" name="vote" value="" checked> Geen verklaring</label>
+<fieldset class="reg-votes"><legend>SCHULDVRAAG (OPTIONEEL)</legend>
+<strong>Hoe pleit u?</strong>
+<label><input type="radio" name="vote" value="not-guilty"><span><b>Onschuldig</b> — Ik dacht dat het een kerstkaart was.</span></label>
+<label><input type="radio" name="vote" value="guilty"><span><b>Schuldig</b> — Ik zou het zo opnieuw doen.</span></label>
+<label><input type="radio" name="vote" value="silent"><span><b>Zwijgrecht</b> — Mijn advocaat raadt mij aan te zwijgen.</span></label>
+<button type="button" class="text-btn" id="clearPlea" hidden>Keuze wissen</button>
 </fieldset>
-<p class="reg-note">Gebruik een codenaam, geen echte namen, adressen of privégegevens. Uw verklaring, wens, gekozen plaats en stem zijn zichtbaar voor iedereen met de gedeelde dossiercode. U kunt uw registratie in deze browser opnieuw aanpassen.</p>
+<p class="reg-note">Gebruik een codenaam, geen echte namen, adressen of privégegevens. Uw verklaring, wens, gekozen plaats en antwoord op de schuldvraag zijn zichtbaar voor iedereen met de gedeelde dossiercode. U kunt uw registratie in deze browser opnieuw aanpassen.</p>
 <button class="primary" type="submit" id="submitReg">Verklaring opnemen in dossier</button>
 </form></section>
-<section class="reg-box"><h3>Stemverklaringen</h3><div id="voteResults" class="vote-results"></div></section>
+<section class="reg-box"><h3>Verdeling van de schuld</h3><div id="voteResults" class="vote-results"></div></section>
 <section class="reg-box"><h3>Operatiegebied</h3><p class="reg-note">Plaatsnamen die vrijwillig zijn gedeeld. Schematische kaart, geen GPS of exacte adressen.</p>
 <div class="reg-map" id="regionMap"></div><div id="regionList" class="region-list"></div></section>
 <div class="reg-list-header"><h3>Afgelegde verklaringen</h3><button type="button" id="reloadReg" class="text-btn">Vernieuwen</button></div>
 <aside class="reaction-protocol" aria-labelledby="reactionProtocolTitle">
-<h4 id="reactionProtocolTitle">REACTIEPROTOCOL</h4>
+<h4 id="reactionProtocolTitle">GECODEERDE COMMUNICATIE</h4>
 <dl>
-<div><dt>💥 Knaller</dt><dd>Deze verklaring verdient applaus.</dd></div>
-<div><dt>🤫 Geheim</dt><dd>Ik heb niets gezien, niets gehoord.</dd></div>
-<div><dt>✨ Wens</dt><dd>Ik sluit mij aan bij deze nieuwjaarswens.</dd></div>
+<div><dt>💥 Knaller</dt><dd>Deze verklaring komt nog harder dan een cobra.</dd></div>
+<div><dt>🤝 Alibi</dt><dd>Als iemand het vraagt, waren we samen.</dd></div>
+<div><dt>👀 Verdacht</dt><dd>Hier wil ik meer over weten.</dd></div>
+<div><dt>🥂 Proost</dt><dd>Op een medeplichtig 2027!</dd></div>
 </dl>
 <p class="reg-note">Leg eerst uw eigen verklaring af. Per verklaring van een andere medeplichtige kunt u één reactie geven, wijzigen of intrekken.</p>
 </aside>
@@ -247,6 +249,6 @@ $("logout").addEventListener("click",()=>{
   window.scrollTo(0,0);
 });
 </script>
-<script src="/register.js?v=2027-2" defer></script>
+<script src="/register.js?v=2027-3" defer></script>
 </body>
 </html>

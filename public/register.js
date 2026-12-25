@@ -2,9 +2,9 @@
   'use strict';
   const byId=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-  const votes={'not-guilty':'Niet schuldig','guilty':'Schuldig','silent':'Zwijgrecht'};
+  const votes={'not-guilty':'Onschuldig','guilty':'Schuldig','silent':'Zwijgrecht'};
   const countries={BE:'België',NL:'Nederland',OTHER:'Overig','':'Niet bekendgemaakt'};
-  const reactionLabels={knal:'💥 Knaller',secret:'🤫 Geheim',wish:'✨ Wens'};
+  const reactionLabels={knal:'💥 Knaller',secret:'🤝 Alibi',suspect:'👀 Verdacht',wish:'🥂 Proost'};
   const storageKey='knalkaart-register-2027-id';
   let participant;
   try {
@@ -44,7 +44,8 @@
       if(entry.message)card.append(el('p','entry-text',entry.message));
       if(entry.wish){const wish=el('div','entry-wish');wish.append(el('span','', 'WENS VOOR 2027'),el('p','',entry.wish));card.append(wish);}
       const isOwn=own?.id===entry.id;
-      const canReact=Boolean(own)&&!isOwn;
+      if(isOwn){wrap.append(card);continue;}
+      const canReact=Boolean(own);
       const actions=el('div','entry-reactions');
       for(const [kind,label] of Object.entries(reactionLabels)){
         const button=el('button','reaction',label+' '+(entry.reactions[kind]||0));
@@ -53,7 +54,7 @@
         actions.append(button);
       }
       card.append(actions);
-      if(isOwn)card.append(el('p','own-reaction-note','Uw eigen verklaring valt buiten het reactieprotocol.'));
+  
       wrap.append(card);
     }
   }
@@ -133,7 +134,7 @@
     const saved=snapshot;
     copyButton.disabled=true;
     try{
-      const {openCopy}=await import('./afschrift.js?v=1');
+      const {openCopy}=await import('./afschrift.js?v=2');
       if(open()&&saved===snapshot&&!busy){
         closeCopy?.();
         closeCopy=openCopy(saved);
@@ -141,7 +142,18 @@
     }catch{setStatus('Afschrift niet beschikbaar. Vernieuw de pagina en probeer opnieuw.',true);}
     finally{copyButton.disabled=busy;}
   });
+  const clearPlea=byId('clearPlea');
+  if(clearPlea){
+    byId('regForm').addEventListener('change',()=>{
+      clearPlea.hidden=!byId('regForm').querySelector('input[name=vote]:checked');
+    });
+    clearPlea.onclick=()=>{
+      for(const radio of byId('regForm').querySelectorAll('input[name=vote]'))radio.checked=false;
+      clearPlea.hidden=true;
+    };
+  }
   function fillForm(own){
+    if(clearPlea)clearPlea.hidden=!own?.vote;
     byId('regForm').reset();
     if(own){
       byId('alias').value=own.codename;byId('statement').value=own.message;byId('wish').value=own.wish;

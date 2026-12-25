@@ -1,6 +1,6 @@
 // Operatie Knalkaart 2027 · local-only audiovisual copies.
 const mint='#afe1c1',paper='#f2f6ec',red='#ff7165';
-const votes={'not-guilty':'Niet schuldig',guilty:'Schuldig',silent:'Ik beroep mij op mijn zwijgrecht.'};
+const votes={'not-guilty':'Onschuldig',guilty:'Schuldig',silent:'Zwijgrecht'};
 const tidy=t=>(t||'').replace(/\s+/gu,' ').trim();
 const mono=n=>'bold '+n+'px "Liberation Mono","Courier New",monospace';
 const sans=n=>'bold '+n+'px "Liberation Sans",Arial,sans-serif';
@@ -28,19 +28,35 @@ export function plan(ctx,own,location=false){
   function add(label,lines,seconds){
     scenes.push({label,lines,glyphs:lines.map(graphemes),at:duration,seconds});duration+=seconds;
   }
-  add('intro',[],2.6);
-  ctx.font=sans(56);
-  for(const [label,body] of [['VERKLARING',own.message],['WENS VOOR 2027',own.wish],['STEMVERKLARING',votes[own.vote]]]){
-    if(!tidy(body))continue;
-    const rows=wrap(ctx,body,842);
-    const count=Math.ceil(rows.length/9),per=Math.ceil(rows.length/count);
-    for(let i=0;i<rows.length;i+=per){
-      const lines=rows.slice(i,i+per);
-      add(label+(count>1?'  /  '+(1+i/per)+'-'+count:''),lines,Math.max(3.2,lines.join(' ').length/16+1));
+  add('intro',[],1.2);
+  add('alias',[],1);
+  ctx.font=sans(66);
+  let excerpt=false;
+  for(const [label,body] of [['VERKLARING',own.message],['WENS VOOR 2027',own.wish]]){
+    const full=tidy(body);
+    if(!full)continue;
+    const glyphs=graphemes(full);
+    let cut=glyphs.length>86;
+    let summary=full;
+    if(cut){
+      excerpt=true;
+      const start=glyphs.slice(0,85).join('');
+      const split=start.lastIndexOf(' ');
+      summary=(split>start.length*.64?start.slice(0,split):start).trimEnd()+'…';
     }
+    const rows=wrap(ctx,summary,840);
+    const seconds=Math.max(3,Math.min(4.8,graphemes(summary).length/17+.32));
+    const title=label+(cut?' / UITTREKSEL':'');
+    if(rows.length>=4 && seconds>=3.6){
+      const half=Math.ceil(rows.length/2);
+      const fraction=Math.min(.59,Math.max(.43,rows.slice(0,half).join(' ').length/summary.length));
+      add(title,rows.slice(0,half),seconds*fraction);
+      add(title+'  ›',rows.slice(half),seconds*(1-fraction));
+    }else add(title,rows,seconds);
   }
-  add('outro',[],3.2);
-  return {pv,name:tidy(own.codename),city,scenes,duration};
+  if(votes[own.vote])add('SCHULDVRAAG',[votes[own.vote]],1.5);
+  add('outro',[],1.5);
+  return {pv,name:tidy(own.codename),city,scenes,duration,excerpt};
 }
 export function draw(c,img,film,time){
   const w=c.canvas.width;
@@ -53,10 +69,10 @@ export function draw(c,img,film,time){
   }
   rect(0,0,1080,1920,'#071411');
   if(img){
-    const scale=1.03+.09*(time/film.duration)+.012*Math.sin(time*.6);
+    const scale=1.04+.10*(t/scene.seconds)+.04*(time/film.duration);
     c.drawImage(img,540*(1-scale),960*(1-scale),1080*scale,1920*scale);
   }
-  rect(0,0,1080,1920,intro?'#04171252':'#03130ff0');
+  rect(0,0,1080,1920,intro?'#04171252':scene.label==='alias'?'#02160fb0':'#03130fdc');
   if(intro){
     const shade=c.createLinearGradient(0,600,0,1480);
     shade.addColorStop(0,'#04100d11');shade.addColorStop(1,'#04100dfc');
@@ -76,35 +92,43 @@ export function draw(c,img,film,time){
     text('Operatie',105,1228,sans(133));
     text('Knalkaart',105,1360,sans(133));
     text('2027',105,1494,sans(133),mint);
+  }else if(scene.label==='alias'){
+    rect(0,644,1080,554,'#041310c9');
+    text('PV '+film.pv+'  /  CODENAAM',112,778,mono(40),mint);
+    text(film.name,108,954,sans(115));
+    if(film.city)text(film.city,112,1073,mono(38),mint);
   }else if(!end){
-    text('PV '+film.pv+'    /    '+scene.label,112,436,mono(36),mint);
-    text(film.name,108,553,sans(78));
-    if(film.city)text(film.city,112,618,mono(33),mint);
-    rect(112,683,94,6,mint);
-    let chars=Math.floor(320*t)+2;
+    const plea=scene.label==='SCHULDVRAAG';
+    text('PV '+film.pv+'  /  '+scene.label,112,448,mono(34),mint);
+    const top=985-(scene.lines.length-1)*42;
+    text(plea?'Hoe pleit u?':film.name,108,top-166,sans(62),mint);
+    rect(112,top-106,90+500*t/scene.seconds,5,mint);
+    const step=Math.min(.74,scene.seconds*.62/scene.lines.length);
     scene.lines.forEach((s,i)=>{
       const gs=scene.glyphs[i];
-      text(gs.slice(0,Math.max(0,chars)).join(''),112,811+77*i,sans(56));
-      chars-=gs.length;
+      const age=t-i*step;
+      if(age<0)return;
+      const n=Math.floor(220*age)+2;
+      text(plea?s:gs.slice(0,n).join(''),112,top+84*i,sans(plea?116:66),!plea&&age<step?mint:paper);
     });
   }else{
     text('BESLUIT   /   PV '+film.pv,112,556,mono(39),mint);
     text(film.name,108,693,sans(87));
-    if(t>=.38){
+    if(t>=.13){
       c.save();c.translate(540,911);c.rotate(-.083);
-      const k=1+.22*Math.max(0,1-(t-.38)*9);c.scale(k,k);
+      const k=1+.22*Math.max(0,1-(t-.13)*9);c.scale(k,k);
       c.strokeStyle=red;c.lineWidth=8;c.strokeRect(-426,-90,852,180);
       c.lineWidth=2;c.strokeRect(-412,-76,824,152);
       text('MEDEPLICHTIG',-367,32,mono(102),red,736);
       c.restore();
     }
-    if(t>.75){text('Aan een knallend',110,1216,sans(77));text('2027.',106,1356,sans(140),mint);}
+    if(t>.30){text('Aan een knallend',110,1216,sans(77));text('2027.',106,1356,sans(140),mint);}
   }
   rect(112,1552,856,3,'#43564d');rect(112,1552,856*time/film.duration,3,mint);
   text('FICTIEF DOSSIER',112,1630,mono(31),mint);
   text('FinchLabs',770,1630,mono(31),mint);
   if(t<.095)for(let i=0;i<5;i++)rect(0,(time*3015+i*281)%1920,1080,5+i*3,'#bcffda4a');
-  if(time>film.duration-.32)rect(0,0,1080,1920,'rgba(2,10,9,'+Math.min(1,(time-film.duration+.32)/.32)+')');
+  if(time>film.duration-.15)rect(0,0,1080,1920,'rgba(2,10,9,'+Math.min(1,(time-film.duration+.15)/.15)+')');
 }
 // Mono sound bed with short radio signals, typing and a stamp.
 export function soundtrack(film,rate){
@@ -123,8 +147,11 @@ export function soundtrack(film,rate){
   for(const s of film.scenes){
     hit(s.at+.04,880,.115,.045,.5);
     if(s.label==='intro')hit(.19,1230,.1,.06,.2);
-    else if(s.label==='outro'){hit(s.at+.38,78,.51,.19,.12);hit(s.at+.38,164,.23,.053,1.3);}
-    else for(let j=0;j<Math.ceil(s.lines.join('').length/23);j++)hit(s.at+j*.071,560+Math.random()*180,.12,.016,1.3);
+    else if(s.label==='outro'){hit(s.at+.13,78,.51,.19,.12);hit(s.at+.13,164,.23,.053,1.3);}
+    else s.lines.forEach((line,i)=>{
+      const start=s.at+i*Math.min(.74,s.seconds*.62/s.lines.length);
+      for(let j=0;j<Math.ceil(line.length/12);j++)hit(start+j*.051,560+Math.random()*180,.12,.016,1.3);
+    });
   }
   return pcm;
 }
@@ -137,7 +164,7 @@ export function openCopy(own){
     <div class="pv-top"><h2 id="pv-title">AFSCHRIFT / PV <span></span></h2>
       <button type="button" class="text-btn" data-pv="close">Sluiten</button></div>
     <div data-pv="setup">
-      <p>Uw afschrift bevat uw codenaam en de laatst opgeslagen verklaring, wens en stem, voor zover ingevuld.</p>
+      <p>Uw afschrift bevat uw codenaam en de laatst opgeslagen verklaring, wens en antwoord op de schuldvraag, voor zover ingevuld.</p>
       <p class="pv-note">Controleer de inhoud voor u deelt. Niet-opgeslagen wijzigingen komen niet in beeld.</p>
       <label data-pv="place"><input type="checkbox"> Plaats en land vermelden</label>
       <label><input type="checkbox" data-pv="sound" checked> Geluidseffecten</label>
@@ -190,7 +217,7 @@ export function openCopy(own){
   function setup(){
     reset();show('setup');
     const film=plan(ctx,own,q('label input').checked);
-    status('Duur circa '+Math.ceil(film.duration)+' seconden. Het afschrift wordt op dit toestel gemaakt.');
+    status('Duur circa '+Math.ceil(film.duration)+' seconden. '+(film.excerpt?'Lange teksten verschijnen als uittreksel. Uw originele tekst blijft bewaard. ':'')+'De opname gebeurt op dit toestel.');
   }
   function close(){
     if(!dialog.isConnected)return;
