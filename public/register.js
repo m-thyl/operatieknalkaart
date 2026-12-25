@@ -140,7 +140,7 @@
     const saved=snapshot;
     copyButton.disabled=true;
     try{
-      const {openCopy}=await import('./afschrift.js?v=5');
+      const {openCopy}=await import('./afschrift.js?v=6');
       if(open()&&saved===snapshot&&!busy){
         closeCopy?.();
         closeCopy=openCopy(saved);
