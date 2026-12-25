@@ -45,7 +45,7 @@
       if(entry.wish){const wish=el('div','entry-wish');wish.append(el('span','', 'WENS VOOR 2027'),el('p','',entry.wish));card.append(wish);}
       const isOwn=own?.id===entry.id;
       const canReact=Boolean(own)&&!isOwn;
-      const actions=el('div',isOwn?'entry-reactions received':'entry-reactions');
+      const actions=el('div','entry-reactions');
       actions.setAttribute('role','group');
       actions.setAttribute('aria-label',isOwn?'Ontvangen reacties op uw verklaring':'Reacties op deze verklaring');
       for(const [kind,label] of Object.entries(reactionLabels)){
@@ -140,7 +140,7 @@
     const saved=snapshot;
     copyButton.disabled=true;
     try{
-      const {openCopy}=await import('./afschrift.js?v=4');
+      const {openCopy}=await import('./afschrift.js?v=5');
       if(open()&&saved===snapshot&&!busy){
         closeCopy?.();
         closeCopy=openCopy(saved);

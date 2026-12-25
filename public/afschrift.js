@@ -41,12 +41,31 @@ function fitBlock(ctx,body){
   }
   throw Error('De tekst past niet in het afschrift.');
 }
+// Text and keys use the same timeline. Wrap the complete text only once,
+// so lines stay in place as characters appear and the last lines always fit.
+function typePlan(lines,seconds){
+  const rows=lines.map(graphemes);
+  const count=rows.reduce((n,row)=>n+row.length,0);
+  const start=.08;
+  const span=Math.min(seconds*.36-start,1.65,(count-1)*.059,.44+(count-1)*.005);
+  const end=start+span;
+  const keys=[start];
+  if(count>1){
+    const steps=Math.min(count-1,Math.max(1,Math.round(span/.068)));
+    for(let i=1;i<=steps;i++){
+      const n=Math.round((count-1)*i/steps);
+      keys.push(start+span*n/(count-1));
+    }
+  }
+  return {rows,count,start,end,keys};
+}
 export function plan(ctx,own,location=false){
   const pv=String(own.id).padStart(3,'0');
   const city=location?[tidy(own.city),({BE:'BE',NL:'NL'})[own.country]].filter(Boolean).join(' / '):'';
   const scenes=[];let duration=0;
   function add(label,seconds,block={}){
-    scenes.push({label,lines:[],at:duration,seconds,...block});duration+=seconds;
+    const typing=block.lines?.length?typePlan(block.lines,seconds):null;
+    scenes.push({label,lines:[],at:duration,seconds,typing,...block});duration+=seconds;
   }
   // The timeline always lasts exactly 15 seconds, including sparse entries.
   const hasPlea=Boolean(votes[own.vote]);
@@ -120,10 +139,21 @@ export function draw(c,img,film,time){
     const start=plea?925:540+(931-scene.height)/2;
     text(plea?'Hoe pleit u?':film.name,110,start-78,sans(58),mint);
     rect(112,start-39,90+500*t/scene.seconds,5,mint);
-    if(plea)text(scene.lines[0],110,1040,sans(116));
-    else scene.lines.forEach((s,i)=>{
-      text(s,112,start+scene.size*.8+scene.offsets[i],sans(scene.size),paper,848);
-    });
+    const {rows,count,start:begin,end:done}=scene.typing;
+    let visible=t<begin?0:t>=done?count:1+Math.floor((count-1)*(t-begin)/(done-begin));
+    const size=plea?116:scene.size;
+    for(const [i,row] of rows.entries()){
+      const y=plea?1040:start+size*.8+scene.offsets[i];
+      const active=visible<row.length;
+      const str=active?row.slice(0,visible).join(''):scene.lines[i];
+      text(str,112,y,sans(size),active?mint:paper,848);
+      if(active){
+        const x=112+Math.min(848,c.measureText(str).width);
+        rect(x+3,y-size*.77,Math.max(3,size*.065),size*.86,mint);
+        break;
+      }
+      visible-=row.length;
+    }
   }else{
     text('BESLUIT   /   PV '+film.pv,112,556,mono(39),mint);
     text(film.name,108,693,sans(87));
@@ -161,7 +191,13 @@ export function soundtrack(film,rate){
     hit(s.at+.04,880,.115,.045,.5);
     if(s.label==='intro')hit(.19,1230,.1,.06,.2);
     else if(s.label==='outro'){hit(s.at+.13,78,.51,.19,.12);hit(s.at+.13,164,.23,.053,1.3);}
-    else if(s.lines.length)for(let j=0;j<3;j++)hit(s.at+.045+j*.055,610+80*j,.085,.014,1.3);
+    else if(s.typing)s.typing.keys.forEach((offset,i)=>{
+      // Mechanical key impact, followed by a softer release.
+      const at=s.at+offset,accent=1+.13*Math.cos(i*2.7);
+      hit(at,530+((i*97)%290),.135*accent,.010,1.65);
+      hit(at,160+((i*31)%75),.101*accent,.012,.22);
+      hit(at+.023,1150+((i*53)%220),.049,.006,1.4);
+    });
   }
   return pcm;
 }
