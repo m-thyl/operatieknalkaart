@@ -115,6 +115,32 @@
     if(busy||!confirm('Uw verklaring en reacties worden definitief verwijderd. Wilt u doorgaan?'))return;
     run(()=>api('/api/register','DELETE'),{prefill:true,success:'VERKLARING INGETROKKEN · Uw dossier is verwijderd.'});
   });
+  // The copy is made only from the most recent saved declaration.
+  const copyButton=el('button','primary','Afschrift opvragen');
+  copyButton.type='button';
+  copyButton.hidden=true;
+  copyButton.style.cssText='background:#162e24;color:var(--green);border-color:#72977e';
+  byId('submitReg').after(copyButton);
+  let snapshot=null,closeCopy=null;
+  function setCopy(own){
+    if(JSON.stringify(own)!==JSON.stringify(snapshot)){
+      closeCopy?.(); closeCopy=null; snapshot=own;
+    }
+    copyButton.hidden=!own;
+  }
+  copyButton.addEventListener('click',async()=>{
+    if(!snapshot||busy||!open())return;
+    const saved=snapshot;
+    copyButton.disabled=true;
+    try{
+      const {openCopy}=await import('./afschrift.js?v=1');
+      if(open()&&saved===snapshot&&!busy){
+        closeCopy?.();
+        closeCopy=openCopy(saved);
+      }
+    }catch{setStatus('Afschrift niet beschikbaar. Vernieuw de pagina en probeer opnieuw.',true);}
+    finally{copyButton.disabled=busy;}
+  });
   function fillForm(own){
     byId('regForm').reset();
     if(own){
@@ -125,6 +151,7 @@
     byId('submitReg').textContent=own?'Verklaring bijwerken':'Verklaring opnemen in dossier';
   }
   function render(data,prefill=false){
+    setCopy(data.own);
     withdraw.hidden=!data.own;withdraw.style.display=data.own?'block':'none';
     byId('entryCount').textContent=data.entries.length;
     renderEntries(data.entries,data.own);renderVotes(data.entries);renderRegion(data.entries);
@@ -134,7 +161,7 @@
   async function run(action,{prefill=false,success='',initial=false}={}){
     if(busy||!authorized||!open())return;
     busy=true;const thisEpoch=epoch;controller=new AbortController();
-    withdraw.disabled=true;byId('submitReg').disabled=true;byId('reloadReg').disabled=true;byId('regRetry').hidden=true;
+    copyButton.disabled=true;withdraw.disabled=true;byId('submitReg').disabled=true;byId('reloadReg').disabled=true;byId('regRetry').hidden=true;
     if(initial)setStatus('Register wordt opgevraagd…');
     try{
       const data=await action();
@@ -145,11 +172,12 @@
       setStatus(error.message,true);
       if(byId('regContent').hidden)byId('regRetry').hidden=false;
     }finally{
-      if(thisEpoch===epoch){busy=false;controller=null;withdraw.disabled=false;byId('submitReg').disabled=false;byId('reloadReg').disabled=false;}
+      if(thisEpoch===epoch){busy=false;controller=null;copyButton.disabled=false;withdraw.disabled=false;byId('submitReg').disabled=false;byId('reloadReg').disabled=false;}
     }
   }
   function closeRegister(focus=false){
     if(!open())return;
+    setCopy(null);
     epoch++;controller?.abort();controller=null;busy=false;
     byId('registerArea').hidden=true;byId('openRegister').setAttribute('aria-expanded','false');
     byId('openRegister').disabled=false;byId('regContent').hidden=true;byId('regRetry').hidden=true;
